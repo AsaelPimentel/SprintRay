@@ -1,0 +1,155 @@
+﻿@model IEnumerable<SprintRay.Models.Defectos_Tipos>
+@{
+    ViewBag.Title = "Catálogo de Defectos";
+}
+
+<style>
+    :root {
+        --sprint-black: #12161f;
+        --soft-gray: #f4f7f6;
+    }
+
+    .config-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        padding: 25px;
+        border: none;
+    }
+
+    /* Ajuste UI: Altura igual para inputs y botones */
+    .form-control, .btn-sync {
+        height: 40px !important;
+        border-radius: 8px !important;
+    }
+
+    .table-config thead th {
+        border: none;
+        color: #888;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    /* Fila de inserción rápida */
+    .row-new {
+        background-color: #f9fbff;
+        border-bottom: 2px solid #eef2f7;
+    }
+
+    .input-ghost {
+        border: 1px solid #ddd;
+        transition: all 0.3s ease;
+    }
+
+    .input-ghost:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,.1);
+    }
+
+    .btn-delete {
+        color: #ccc;
+        transition: color 0.3s;
+    }
+
+    .btn-delete:hover {
+        color: #dc3545;
+    }
+</style>
+
+<div class="container py-4">
+    <div class="mb-4 d-flex align-items-center justify-content-between">
+        <div>
+            <a href="@Url.Action("Index", "Quality")" class="text-decoration-none small text-muted">
+                <i class="fa-solid fa-chevron-left me-1"></i> Volver
+            </a>
+            <h3 class="fw-bold mt-2">Catálogo de Defectos</h3>
+        </div>
+    </div>
+
+    <div class="config-card">
+        <h5 class="fw-bold mb-4 text-primary">Tipos de Defectos Registrados</h5>
+
+        <div class="table-responsive">
+            <table class="table table-config align-middle" id="tableDefectos">
+                <thead>
+                    <tr>
+                        <th width="50">ID</th>
+                        <th>Descripción del Defecto</th>
+                        <th width="200">Fecha Hallazgo</th>
+                        <th width="100" class="text-center">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="row-new">
+                        <td class="text-center"><i class="fa-solid fa-plus text-primary"></i></td>
+                        <td>
+                            <input type="text" id="newDesc" class="form-control input-ghost" placeholder="Añadir nuevo tipo de defecto..." onkeypress="handleEnter(event)">
+                        </td>
+                        <td>
+                            <input type="date" id="newFecha" class="form-control input-ghost" value="@DateTime.Now.ToString("yyyy-MM-dd")">
+                        </td>
+                        <td class="text-center">
+                            <button class="btn btn-primary btn-sync w-100 fw-bold" onclick="guardarNuevo()">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                        </td>
+                    </tr>
+
+                    @foreach (var item in Model)
+                    {
+                        <tr id="row-@item.id_defecto">
+                            <td class="text-muted small">#@item.id_defecto</td>
+                            <td class="fw-bold">@item.descripcion</td>
+                            <td>@item.fecha_hallazgo.ToString("dd/MM/yyyy")</td>
+                            <td class="text-center">
+                                <a href="javascript:void(0)" class="btn-delete" onclick="eliminar(@item.id_defecto)">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        // UX: Guardar al presionar Enter
+        function handleEnter(e) {
+            if (e.key === 'Enter') {
+                guardarNuevo();
+            }
+        }
+
+        function guardarNuevo() {
+            var desc = $('#newDesc').val();
+            var fecha = $('#newFecha').val();
+
+            if (desc.trim() === "") {
+                $('#newDesc').addClass('is-invalid');
+                return;
+            }
+
+            $.post('@Url.Action("CrearDefectoAjax", "Quality")', { descripcion: desc, fecha: fecha }, function (res) {
+                if (res.success) {
+                    location.reload();
+                } else {
+                    alert(res.message);
+                }
+            });
+        }
+
+        function eliminar(id) {
+            if (confirm('¿Eliminar este tipo de defecto?')) {
+                $.post('@Url.Action("EliminarDefectoAjax", "Quality")', { id: id }, function (res) {
+                    if (res.success) {
+                        $('#row-' + id).fadeOut();
+                    }
+                });
+            }
+        }
+    </script>
+}   

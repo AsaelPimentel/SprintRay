@@ -1,0 +1,207 @@
+﻿@{
+    ViewBag.Title = "Rendimiento de Calidad";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <a href="@Url.Action("Index", "Quality")" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-2">
+        <i class="fa-solid fa-arrow-left me-1"></i> Volver
+    </a>
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <div>
+            <h2 class="text-dark fw-bold m-0">Rendimiento e Indicadores</h2>
+            <small class="text-muted">Análisis de eficiencia de producción y contención de defectos</small>
+        </div>
+
+        <div class="btn-group shadow-sm" role="group" aria-label="Filtro temporal">
+            <button type="button" class="btn btn-outline-secondary active filter-btn" data-filter="diario">Diario</button>
+            <button type="button" class="btn btn-outline-secondary filter-btn" data-filter="semanal">Semanal</button>
+            <button type="button" class="btn btn-outline-secondary filter-btn" data-filter="mensual">Mensual</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-xl-8 col-lg-7 mb-4">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-white border-0 pt-3">
+                    <h5 class="card-title fw-semibold text-secondary m-0">Volumen Producido vs Calidad</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div style="position: relative; height: 350px;">
+                        <canvas id="canvasProduccion"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4 col-lg-5 mb-4">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-0 pt-3">
+                    <h5 class="card-title fw-semibold text-secondary m-0">Distribución de Calidad</h5>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                    <div style="position: relative; height: 220px; width: 100%;">
+                        <canvas id="canvasDonaCalidad"></canvas>
+                    </div>
+                    <div class="mt-4 text-center w-100 row border-top pt-3">
+                        <div class="col-6 border-end">
+                            <span class="text-muted small d-block">Piezas OK</span>
+                            <strong id="txtTotalOK" class="fs-5 text-success">0</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted small d-block">Defectuosas</span>
+                            <strong id="txtTotalDefectos" class="fs-5 text-danger">0</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        let chartProduccion = null;
+        let chartDona = null;
+
+        $(document).ready(function () {
+            // Inicializar cargando los datos diarios por defecto
+            solicitarDatosRendimiento("diario");
+
+            // Manejador del cambio de filtros dinámicos (Sin recarga de página)
+            $(".filter-btn").click(function () {
+                $(".filter-btn").removeClass("active");
+                $(this).addClass("active");
+
+                const filtro = $(this).data("filter");
+                solicitarDatosRendimiento(filtro);
+            });
+        });
+
+        function solicitarDatosRendimiento(tipoFiltro) {
+            $.ajax({
+                url: '@Url.Action("GetRendimientoData", "Quality")',
+                type: 'GET',
+                data: { filtro: tipoFiltro },
+                dataType: 'json',
+                success: function (data) {
+                    construirGraficaPrincipal(data);
+                    construirGraficaDona(data);
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error al obtener los datos de rendimiento de calidad: ", error);
+                }
+            });
+        }
+
+        function construirGraficaPrincipal(data) {
+            const labels = data.map(i => i.Etiqueta);
+            const produccion = data.map(i => i.Producido);
+            const defectos = data.map(i => i.Defectuoso);
+            const rendimiento = data.map(i => i.Rendimiento);
+
+            if (chartProduccion) {
+                chartProduccion.destroy(); // Limpiar gráfico anterior antes de redibujar
+            }
+
+            const ctx = document.getElementById('canvasProduccion').getContext('2d');
+
+            chartProduccion = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '% Rendimiento Efectivo',
+                            type: 'line',
+                            data: rendimiento,
+                            borderColor: '#212529', // Gris oscuro / Negro minimalista
+                            backgroundColor: 'transparent',
+                            borderWidth: 3,
+                            pointBackgroundColor: '#dc3545', // Punto de resalte en rojo
+                            yAxisID: 'yAxisPorcentaje',
+                            tension: 0.25
+                        },
+                        {
+                            label: 'Cantidad Defectuosa',
+                            data: defectos,
+                            backgroundColor: 'rgba(220, 53, 69, 0.85)', // Rojo de alerta
+                            borderRadius: 4,
+                            yAxisID: 'yAxisVolumen'
+                        },
+                        {
+                            label: 'Total Producido',
+                            data: produccion,
+                            backgroundColor: 'rgba(173, 181, 189, 0.35)', // Gris neutro plano
+                            borderRadius: 4,
+                            yAxisID: 'yAxisVolumen'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        yAxisVolumen: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: 'Volumen de Piezas' },
+                            grid: { drawOnChartArea: true }
+                        },
+                        yAxisPorcentaje: {
+                            type: 'linear',
+                            position: 'right',
+                            title: { display: true, text: 'Porcentaje (%)' },
+                            min: 0,
+                            max: 100,
+                            grid: { drawOnChartArea: false } // Evita duplicar líneas de cuadrícula cruzadas
+                        }
+                    }
+                }
+            });
+        }
+
+        function construirGraficaDona(data) {
+            let totalProducido = data.reduce((acc, item) => acc + item.Producido, 0);
+            let totalDefectuoso = data.reduce((acc, item) => acc + item.Defectuoso, 0);
+            let totalOK = totalProducido - totalDefectuoso;
+
+            if (totalOK < 0) totalOK = 0;
+
+            // Actualización de los contadores numéricos inferiores
+            $('#txtTotalOK').text(totalOK.toLocaleString());
+            $('#txtTotalDefectos').text(totalDefectuoso.toLocaleString());
+
+            if (chartDona) {
+                chartDona.destroy();
+            }
+
+            const ctxDona = document.getElementById('canvasDonaCalidad').getContext('2d');
+
+            chartDona = new Chart(ctxDona, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Aceptadas (OK)', 'Defectuosas'],
+                    datasets: [{
+                        data: [totalOK, totalDefectuoso],
+                        backgroundColor: ['#198754', '#dc3545'], // Verde Éxito vs Rojo Alerta
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    },
+                    cutout: '72%' // Diseño de anillo estilizado y limpio
+                }
+            });
+        }
+    </script>
+}

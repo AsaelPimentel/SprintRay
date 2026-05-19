@@ -1,0 +1,164 @@
+﻿@model IEnumerable<SprintRay.Models.Metas_Diarias>
+@{
+    DateTime inicio = ViewBag.FechaInicio;
+    var productos = (List<SprintRay.Models.Productos>)ViewBag.Productos;
+}
+
+<style>
+    .grid-cell {
+        cursor: pointer;
+        transition: background 0.2s;
+        height: 60px;
+        vertical-align: middle !important;
+    }
+
+        .grid-cell:hover {
+            background-color: #f8f9fa;
+        }
+
+    .meta-value {
+        font-weight: 800;
+        color: #007bff;
+        font-size: 1.1rem;
+    }
+
+    .add-icon {
+        color: #dee2e6;
+        font-size: 0.8rem;
+    }
+
+    .day-header {
+        background: #f4f7f9;
+        text-align: center;
+        padding: 10px;
+        border-radius: 8px;
+    }
+</style>
+
+<div class="container-fluid py-4">
+
+    <div class="mb-3">
+        <a href="@Url.Action("Index", "Quality")" class="btn btn-sm btn-outline-secondary fw-bold rounded-pill px-3">
+            <i class="fa-solid fa-arrow-left me-1"></i> Volver
+        </a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fa-solid fa-calendar-days text-success me-2"></i> Planeación Semanal</h2>
+        <div class="btn-group">
+            <a href="@Url.Action("MetasDiarias", new { fechaInicio = inicio.AddDays(-7) })" class="btn btn-outline-secondary"><i class="fa-solid fa-chevron-left"></i></a>
+            <button class="btn btn-outline-primary fw-bold">Semana del @inicio.ToString("dd MMM") al @inicio.AddDays(6).ToString("dd MMM")</button>
+            <a href="@Url.Action("MetasDiarias", new { fechaInicio = inicio.AddDays(7) })" class="btn btn-outline-secondary"><i class="fa-solid fa-chevron-right"></i></a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+        <table class="table table-bordered mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 200px;">Producto</th>
+                    @for (int i = 0; i < 7; i++)
+                    {
+                        var d = inicio.AddDays(i);
+                        <th class="day-header">
+                            <span class="small text-uppercase text-muted">@d.ToString("ddd")</span><br />
+                            <span class="h5 mb-0">@d.Day</span>
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in productos)
+                {
+                    <tr>
+                        <td class="fw-bold bg-light">@p.nombre</td>
+                        @for (int i = 0; i < 7; i++)
+                        {
+                            var fechaCell = inicio.AddDays(i);
+                            var meta = Model.FirstOrDefault(m => m.id_producto == p.id_producto && m.fecha.Date == fechaCell.Date);
+
+                            <td class="text-center grid-cell"
+                                onclick="abrirModal('@fechaCell.ToShortDateString()', '@p.id_producto', '@p.nombre', '@(meta?.cantidad_meta ?? 0)')">
+                                @if (meta != null)
+                                {
+                                    <span class="meta-value">@meta.cantidad_meta</span>
+                                }
+                                else
+                                {
+                                    <i class="fa-solid fa-plus add-icon"></i>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="modalMeta" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-bullseye me-2"></i> Ajustar Meta</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="alertaExiste" class="alert alert-warning d-none mb-3">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                    Este producto ya tiene una meta. <strong>¿Deseas editarla?</strong>
+                </div>
+
+                <p class="text-muted mb-1 small text-uppercase fw-bold">Producto</p>
+                <h4 id="modalProductoNombre" class="fw-bold mb-4"></h4>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Cantidad Meta (Piezas)</label>
+                    <input type="number" id="inputCantidad" class="form-control form-control-lg text-center fw-bold" placeholder="0">
+                </div>
+
+                <input type="hidden" id="hiddenFecha">
+                <input type="hidden" id="hiddenIdProducto">
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light fw-bold" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" id="btnGuardar" onclick="guardarData()" class="btn btn-success px-4 fw-bold">Guardar Meta</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function abrirModal(fecha, idProd, nombre, metaActual) {
+        $("#modalProductoNombre").text(nombre);
+        $("#hiddenFecha").val(fecha);
+        $("#hiddenIdProducto").val(idProd);
+        $("#inputCantidad").val(metaActual > 0 ? metaActual : "");
+        $("#alertaExiste").addClass("d-none");
+        $("#btnGuardar").removeClass("btn-warning").addClass("btn-success").text("Guardar Meta");
+
+        if (metaActual > 0) {
+            $("#alertaExiste").removeClass("d-none");
+            $("#btnGuardar").removeClass("btn-success").addClass("btn-warning").text("Actualizar Meta");
+        }
+
+        var myModal = new bootstrap.Modal(document.getElementById('modalMeta'));
+        myModal.show();
+    }
+
+    function guardarData() {
+        var payload = {
+            fecha: $("#hiddenFecha").val(),
+            id_producto: $("#hiddenIdProducto").val(),
+            cantidad: $("#inputCantidad").val()
+        };
+
+        $.post('@Url.Action("GuardarMeta", "Quality")', payload, function(res) {
+            if (res.success) {
+                location.reload();
+            } else {
+                alert(res.message);
+            }
+        });
+    }
+</script>

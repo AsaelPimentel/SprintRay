@@ -1,0 +1,211 @@
+﻿@{
+    ViewBag.Title = "Home";
+
+    // Lógica para calcular días hábiles (Lunes a Viernes)
+    DateTime hoy = DateTime.Now;
+    int totalDiasMes = DateTime.DaysInMonth(hoy.Year, hoy.Month);
+    int totalDiasHabiles = 0;
+    int diaHabilActual = 0;
+
+    for (int d = 1; d <= totalDiasMes; d++)
+    {
+        DateTime fecha = new DateTime(hoy.Year, hoy.Month, d);
+        if (fecha.DayOfWeek != DayOfWeek.Saturday && fecha.DayOfWeek != DayOfWeek.Sunday)
+        {
+            totalDiasHabiles++;
+            if (d <= hoy.Day)
+            {
+                diaHabilActual++;
+            }
+        }
+    }
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<style>
+    :root {
+        --sprint-red: #E31837;
+        --sprint-black: #12161f;
+        --safety-color: #28a745;
+        --quality-color: #007bff;
+        --delivery-color: #ffc107;
+        --inventory-color: #17a2b8;
+        --productivity-color: #6610f2;
+    }
+
+    body {
+        background-color: #f0f2f5;
+        font-family: 'Inter', sans-serif;
+    }
+
+    /* Estilo para que cada letra sea un link */
+    .link-char {
+        text-decoration: none;
+        color: inherit;
+        display: inline-block;
+        transition: transform 0.2s, color 0.2s;
+    }
+
+        .link-char:hover {
+            color: var(--sprint-red);
+            transform: scale(1.2);
+        }
+
+    /* Contenedor de fecha y contador */
+    .date-counter-box {
+        background: var(--sprint-black);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 12px; /* Bordes redondeados parejos */
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        display: inline-block; /* Para que el ancho se ajuste al contenido */
+        text-align: center;
+        margin-bottom: 20px; /* Espacio respecto al logo de abajo */
+    }
+
+    .main-grid {
+        margin-top: 30px; /* Reducimos el margen superior ya que el cuadro ya no flota */
+    }
+
+    .op-card {
+        border: none;
+        border-radius: 20px;
+        background: #fff;
+        height: 100%;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        text-align: center;
+    }
+
+        .op-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+
+    .icon-box {
+        font-size: 3.5rem;
+        margin-bottom: 20px;
+    }
+
+    .card-label {
+        font-weight: 800;
+        letter-spacing: 2px;
+        font-size: 1.2rem;
+        margin: 0;
+    }
+
+    /* Colores temáticos */
+    .card-safety {
+        border-bottom: 8px solid var(--safety-color);
+        color: var(--safety-color);
+    }
+
+    .card-quality {
+        border-bottom: 8px solid var(--quality-color);
+        color: var(--quality-color);
+    }
+
+    .card-delivery {
+        border-bottom: 8px solid var(--delivery-color);
+        color: var(--delivery-color);
+    }
+
+    .card-inventory {
+        border-bottom: 8px solid var(--inventory-color);
+        color: var(--inventory-color);
+    }
+
+    .card-productivity {
+        border-bottom: 8px solid var(--productivity-color);
+        color: var(--productivity-color);
+    }
+</style>
+
+
+
+<div class="container main-grid py-5">
+    <div class="text-center mb-5">
+        <div class="date-counter-box">
+            <div class="small text-uppercase fw-bold text-secondary">
+                <a href="#" class="link-char">@hoy.ToString("dddd, dd MMMM yyyy")</a>
+            </div>
+            <div class="h5 mb-0 fw-bold">
+                <a href="#" class="link-char">D</a><a href="#" class="link-char">í</a><a href="#" class="link-char">a</a>
+                <a href="#" class="link-char">@diaHabilActual</a>
+                <a href="#" class="link-char">d</a><a href="#" class="link-char">e</a>
+                <a href="#" class="link-char">@totalDiasHabiles</a>
+            </div>
+        </div>
+        <br />
+        <img src="~/Content/images/SR_logo_2-color_Red_Black.png" alt="SprintRay" style="height: 60px;" class="mb-3">
+        <h2 class="fw-light">
+            <a href="#" class="link-char">C</a><a href="#" class="link-char">O</a><a href="#" class="link-char">N</a><a href="#" class="link-char">T</a><a href="#" class="link-char">R</a><a href="#" class="link-char">O</a><a href="#" class="link-char">L</a>
+            <a href="#" class="link-char">D</a><a href="#" class="link-char">E</a>
+            <a href="#" class="link-char">O</a><a href="#" class="link-char">P</a><a href="#" class="link-char">E</a><a href="#" class="link-char">R</a><a href="#" class="link-char">A</a><a href="#" class="link-char">C</a><a href="#" class="link-char">I</a><a href="#" class="link-char">O</a><a href="#" class="link-char">N</a><a href="#" class="link-char">E</a><a href="#" class="link-char">S</a>
+        </h2>
+    </div>
+
+    <div class="row g-4 row-cols-1 row-cols-md-3 row-cols-lg-5 justify-content-center">
+
+        <div class="col">
+            <a href="@Url.Action("EHS", "Safety")" class="text-decoration-none">
+                <div class="op-card card-safety">
+                    <div class="icon-box"><i class="fa-solid fa-circle-plus"></i></div>
+                    <p class="card-label">
+                        <span class="link-char">S</span><span class="link-char">A</span><span class="link-char">F</span><span class="link-char">E</span><span class="link-char">T</span><span class="link-char">Y</span>
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a href="@Url.Action("Index", "Quality")" class="text-decoration-none">
+                <div class="op-card card-quality">
+                    <div class="icon-box"><i class="fa-solid fa-q"></i></div>
+                    <p class="card-label">
+                        <span class="link-char">Q</span><span class="link-char">U</span><span class="link-char">A</span><span class="link-char">L</span><span class="link-char">I</span><span class="link-char">T</span><span class="link-char">Y</span>
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a href="#" class="text-decoration-none">
+                <div class="op-card card-delivery">
+                    <div class="icon-box"><i class="fa-solid fa-d"></i></div>
+                    <p class="card-label">
+                        <span class="link-char">D</span><span class="link-char">E</span><span class="link-char">L</span><span class="link-char">I</span><span class="link-char">V</span><span class="link-char">E</span><span class="link-char">R</span><span class="link-char">Y</span>
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a href="#" class="text-decoration-none">
+                <div class="op-card card-inventory">
+                    <div class="icon-box"><i class="fa-solid fa-i"></i></div>
+                    <p class="card-label">
+                        <span class="link-char">I</span><span class="link-char">N</span><span class="link-char">V</span><span class="link-char">E</span><span class="link-char">N</span><span class="link-char">T</span><span class="link-char">O</span><span class="link-char">R</span><span class="link-char">Y</span>
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a href="#" class="text-decoration-none">
+                <div class="op-card card-productivity">
+                    <div class="icon-box"><i class="fa-solid fa-p"></i></div>
+                    <p class="card-label">
+                        <span class="link-char">P</span><span class="link-char">R</span><span class="link-char">O</span><span class="link-char">D</span><span class="link-char">U</span><span class="link-char">C</span><span class="link-char">T</span><span class="link-char">I</span><span class="link-char">V</span><span class="link-char">I</span><span class="link-char">T</span><span class="link-char">Y</span>
+                    </p>
+                </div>
+            </a>
+        </div>
+
+    </div>
+</div>

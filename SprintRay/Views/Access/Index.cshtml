@@ -1,0 +1,85 @@
+﻿@*@model SprintRay.Models.LoginViewModel*@
+
+@{
+    ViewData["Title"] = "Acceso al Sistema";
+    // Ocultamos la barra de navegación principal para que el login ocupe toda la pantalla
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Control de Operaciones</title>
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+    <link rel="stylesheet" href="~/Content/bootstrap.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="~/Content/login.css" rel="stylesheet" />
+
+</head>
+<body>
+
+    <div class="login-card">
+        <div class="card-header-custom">
+            <img src="~/Content/images/SR_logo_2-color_Red_Black.png" alt="SprintRay" class="brand-logo" />
+            <h5 class="text-muted fw-normal mt-2">+QDIP</h5>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+            <form asp-controller="Access" asp-action="Login" method="post" id="frm">
+
+                <div class="mb-4">
+                    <label for="Username" class="form-label">USUARIO</label>
+                    <input type="text" name="Username" id="Username" class="form-control" placeholder="Nombre de usuario" />
+                </div>
+
+                <div class="mb-4">
+                    <label for="Password" class="form-label">CONTRASEÑA</label>
+                    <input type="password" name="Password" id="Password" class="form-control" placeholder="••••••••" />
+                </div>
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-login">INGRESAR</button>
+                </div>
+            </form>
+        </div>
+
+        <footer class="card-footer bg-light border-0 py-3 text-center">
+            <p class="text-muted small mb-0">&copy; @DateTime.Now.Year - SprintRay</p>
+        </footer>
+    </div>
+
+    <script src="~/Scripts/jquery-3.7.0.min.js"></script>
+    <script src="~/Scripts/bootstrap.bundle.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+    $(document).ready(function () {
+        $("#frm").submit(function (e) {
+            e.preventDefault(); // Evita que el formulario se envíe de manera tradicional
+
+            url = "@Url.Content("~/Access/Enter")" // URL a la que se enviarán los datos
+            parametros = $(this).serialize(); // Serializa los datos del formulario
+
+            $.post(url, parametros, function (data) {
+
+                if (data == 1) {
+                    document.location.href = "@Url.Content("~/")"; // Si la respuesta es 1, redirige a la página de acceso
+                } else {
+                    alert(data); // Si la respuesta no es 1, muestra un alert emergente
+                }
+
+
+            })
+
+        })
+    })
+
+    </script>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/bootstrap")
+</body>
+</html>

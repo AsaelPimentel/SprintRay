@@ -1,0 +1,434 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+  <!-- EF Runtime content -->
+  <edmx:Runtime>
+    <!-- SSDL content -->
+    <edmx:StorageModels>
+    <Schema Namespace="SprintRayModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+        <EntityType Name="Areas">
+          <Key>
+            <PropertyRef Name="id_area" />
+          </Key>
+          <Property Name="id_area" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="nombre" Type="varchar" MaxLength="100" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Defectos_Tipos">
+          <Key>
+            <PropertyRef Name="id_defecto" />
+          </Key>
+          <Property Name="id_defecto" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="descripcion" Type="varchar" MaxLength="150" Nullable="false" />
+          <Property Name="fecha_hallazgo" Type="date" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Metas_Diarias">
+          <Key>
+            <PropertyRef Name="id_meta" />
+          </Key>
+          <Property Name="id_meta" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="fecha" Type="date" Nullable="false" />
+          <Property Name="id_producto" Type="int" Nullable="false" />
+          <Property Name="cantidad_meta" Type="int" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Produccion_Calidad">
+          <Key>
+            <PropertyRef Name="id_registro" />
+          </Key>
+          <Property Name="id_registro" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="fecha" Type="date" Nullable="false" />
+          <Property Name="id_producto" Type="int" Nullable="false" />
+          <Property Name="cantidad_producida" Type="int" Nullable="false" />
+          <Property Name="cantidad_defectuosa" Type="int" Nullable="false" />
+          <Property Name="activo" Type="bit" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Productos">
+          <Key>
+            <PropertyRef Name="id_producto" />
+          </Key>
+          <Property Name="id_producto" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="nombre" Type="varchar" MaxLength="100" Nullable="false" />
+        </EntityType>
+        <EntityType Name="RCCM_Tickets">
+          <Key>
+            <PropertyRef Name="id_rccm" />
+          </Key>
+          <Property Name="id_rccm" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="fecha_reporte" Type="date" Nullable="false" />
+          <Property Name="id_producto" Type="int" />
+          <Property Name="id_area" Type="int" Nullable="false" />
+          <Property Name="problema_descripcion" Type="text" Nullable="false" />
+          <Property Name="medida_contencion" Type="text" Nullable="false" />
+          <Property Name="plan_accion_como" Type="text" Nullable="false" />
+          <Property Name="fecha_limite_cuando" Type="date" Nullable="false" />
+          <Property Name="estatus" Type="varchar" MaxLength="20" />
+          <Property Name="id_defecto" Type="int" />
+        </EntityType>
+        <EntityType Name="Usuarios">
+          <Key>
+            <PropertyRef Name="Id_usuario" />
+          </Key>
+          <Property Name="Id_usuario" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Nombre" Type="varchar" MaxLength="250" Nullable="false" />
+          <Property Name="Usuario" Type="varchar" MaxLength="100" Nullable="false" />
+          <Property Name="Password" Type="varchar" MaxLength="100" Nullable="false" />
+        </EntityType>
+        <Association Name="FK__Metas_Dia__id_pr__66603565">
+          <End Role="Productos" Type="Self.Productos" Multiplicity="1" />
+          <End Role="Metas_Diarias" Type="Self.Metas_Diarias" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Productos">
+              <PropertyRef Name="id_producto" />
+            </Principal>
+            <Dependent Role="Metas_Diarias">
+              <PropertyRef Name="id_producto" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__Produccio__id_pr__628FA481">
+          <End Role="Productos" Type="Self.Productos" Multiplicity="1" />
+          <End Role="Produccion_Calidad" Type="Self.Produccion_Calidad" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Productos">
+              <PropertyRef Name="id_producto" />
+            </Principal>
+            <Dependent Role="Produccion_Calidad">
+              <PropertyRef Name="id_producto" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__RCCM_Tick__id_ar__6D0D32F4">
+          <End Role="Areas" Type="Self.Areas" Multiplicity="1" />
+          <End Role="RCCM_Tickets" Type="Self.RCCM_Tickets" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Areas">
+              <PropertyRef Name="id_area" />
+            </Principal>
+            <Dependent Role="RCCM_Tickets">
+              <PropertyRef Name="id_area" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__RCCM_Tick__id_de__6E01572D">
+          <End Role="Defectos_Tipos" Type="Self.Defectos_Tipos" Multiplicity="0..1" />
+          <End Role="RCCM_Tickets" Type="Self.RCCM_Tickets" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Defectos_Tipos">
+              <PropertyRef Name="id_defecto" />
+            </Principal>
+            <Dependent Role="RCCM_Tickets">
+              <PropertyRef Name="id_defecto" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__RCCM_Tick__id_pr__6C190EBB">
+          <End Role="Productos" Type="Self.Productos" Multiplicity="0..1" />
+          <End Role="RCCM_Tickets" Type="Self.RCCM_Tickets" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Productos">
+              <PropertyRef Name="id_producto" />
+            </Principal>
+            <Dependent Role="RCCM_Tickets">
+              <PropertyRef Name="id_producto" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="SprintRayModelStoreContainer">
+          <EntitySet Name="Areas" EntityType="Self.Areas" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Defectos_Tipos" EntityType="Self.Defectos_Tipos" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Metas_Diarias" EntityType="Self.Metas_Diarias" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Produccion_Calidad" EntityType="Self.Produccion_Calidad" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Productos" EntityType="Self.Productos" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="RCCM_Tickets" EntityType="Self.RCCM_Tickets" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Usuarios" EntityType="Self.Usuarios" Schema="dbo" store:Type="Tables" />
+          <AssociationSet Name="FK__Metas_Dia__id_pr__66603565" Association="Self.FK__Metas_Dia__id_pr__66603565">
+            <End Role="Productos" EntitySet="Productos" />
+            <End Role="Metas_Diarias" EntitySet="Metas_Diarias" />
+          </AssociationSet>
+          <AssociationSet Name="FK__Produccio__id_pr__628FA481" Association="Self.FK__Produccio__id_pr__628FA481">
+            <End Role="Productos" EntitySet="Productos" />
+            <End Role="Produccion_Calidad" EntitySet="Produccion_Calidad" />
+          </AssociationSet>
+          <AssociationSet Name="FK__RCCM_Tick__id_ar__6D0D32F4" Association="Self.FK__RCCM_Tick__id_ar__6D0D32F4">
+            <End Role="Areas" EntitySet="Areas" />
+            <End Role="RCCM_Tickets" EntitySet="RCCM_Tickets" />
+          </AssociationSet>
+          <AssociationSet Name="FK__RCCM_Tick__id_de__6E01572D" Association="Self.FK__RCCM_Tick__id_de__6E01572D">
+            <End Role="Defectos_Tipos" EntitySet="Defectos_Tipos" />
+            <End Role="RCCM_Tickets" EntitySet="RCCM_Tickets" />
+          </AssociationSet>
+          <AssociationSet Name="FK__RCCM_Tick__id_pr__6C190EBB" Association="Self.FK__RCCM_Tick__id_pr__6C190EBB">
+            <End Role="Productos" EntitySet="Productos" />
+            <End Role="RCCM_Tickets" EntitySet="RCCM_Tickets" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema></edmx:StorageModels>
+    <!-- CSDL content -->
+    <edmx:ConceptualModels>
+      <Schema Namespace="SprintRayModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
+        <EntityType Name="Areas">
+          <Key>
+            <PropertyRef Name="id_area" />
+          </Key>
+          <Property Name="id_area" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="nombre" Type="String" MaxLength="100" FixedLength="false" Unicode="false" Nullable="false" />
+          <NavigationProperty Name="RCCM_Tickets" Relationship="Self.FK__RCCM_Tick__id_ar__6D0D32F4" FromRole="Areas" ToRole="RCCM_Tickets" />
+        </EntityType>
+        <EntityType Name="Defectos_Tipos">
+          <Key>
+            <PropertyRef Name="id_defecto" />
+          </Key>
+          <Property Name="id_defecto" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="descripcion" Type="String" MaxLength="150" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="fecha_hallazgo" Type="DateTime" Nullable="false" Precision="0" />
+          <NavigationProperty Name="RCCM_Tickets" Relationship="SprintRayModel.FK__RCCM_Tick__id_de__6E01572D" FromRole="Defectos_Tipos" ToRole="RCCM_Tickets" />
+        </EntityType>
+        <EntityType Name="Metas_Diarias">
+          <Key>
+            <PropertyRef Name="id_meta" />
+          </Key>
+          <Property Name="id_meta" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="fecha" Type="DateTime" Nullable="false" Precision="0" />
+          <Property Name="id_producto" Type="Int32" Nullable="false" />
+          <Property Name="cantidad_meta" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Productos" Relationship="Self.FK__Metas_Dia__id_pr__66603565" FromRole="Metas_Diarias" ToRole="Productos" />
+        </EntityType>
+        <EntityType Name="Produccion_Calidad">
+          <Key>
+            <PropertyRef Name="id_registro" />
+          </Key>
+          <Property Name="id_registro" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="fecha" Type="DateTime" Nullable="false" Precision="0" />
+          <Property Name="id_producto" Type="Int32" Nullable="false" />
+          <Property Name="cantidad_producida" Type="Int32" Nullable="false" />
+          <Property Name="cantidad_defectuosa" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Productos" Relationship="Self.FK__Produccio__id_pr__628FA481" FromRole="Produccion_Calidad" ToRole="Productos" />
+          <Property Name="activo" Type="Boolean" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Productos">
+          <Key>
+            <PropertyRef Name="id_producto" />
+          </Key>
+          <Property Name="id_producto" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="nombre" Type="String" MaxLength="100" FixedLength="false" Unicode="false" Nullable="false" />
+          <NavigationProperty Name="Metas_Diarias" Relationship="Self.FK__Metas_Dia__id_pr__66603565" FromRole="Productos" ToRole="Metas_Diarias" />
+          <NavigationProperty Name="Produccion_Calidad" Relationship="Self.FK__Produccio__id_pr__628FA481" FromRole="Productos" ToRole="Produccion_Calidad" />
+          <NavigationProperty Name="RCCM_Tickets" Relationship="Self.FK__RCCM_Tick__id_pr__6C190EBB" FromRole="Productos" ToRole="RCCM_Tickets" />
+        </EntityType>
+        <EntityType Name="RCCM_Tickets">
+          <Key>
+            <PropertyRef Name="id_rccm" />
+          </Key>
+          <Property Name="id_rccm" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="fecha_reporte" Type="DateTime" Nullable="false" Precision="0" />
+          <Property Name="id_producto" Type="Int32" />
+          <Property Name="id_area" Type="Int32" Nullable="false" />
+          <Property Name="problema_descripcion" Type="String" MaxLength="Max" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="medida_contencion" Type="String" MaxLength="Max" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="plan_accion_como" Type="String" MaxLength="Max" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="fecha_limite_cuando" Type="DateTime" Nullable="false" Precision="0" />
+          <Property Name="estatus" Type="String" MaxLength="20" FixedLength="false" Unicode="false" />
+          <NavigationProperty Name="Areas" Relationship="Self.FK__RCCM_Tick__id_ar__6D0D32F4" FromRole="RCCM_Tickets" ToRole="Areas" />
+          <NavigationProperty Name="Productos" Relationship="Self.FK__RCCM_Tick__id_pr__6C190EBB" FromRole="RCCM_Tickets" ToRole="Productos" />
+          <Property Name="id_defecto" Type="Int32" />
+          <NavigationProperty Name="Defectos_Tipos" Relationship="SprintRayModel.FK__RCCM_Tick__id_de__6E01572D" FromRole="RCCM_Tickets" ToRole="Defectos_Tipos" />
+        </EntityType>
+        <EntityType Name="Usuarios">
+          <Key>
+            <PropertyRef Name="Id_usuario" />
+          </Key>
+          <Property Name="Id_usuario" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Nombre" Type="String" MaxLength="250" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="Usuario" Type="String" MaxLength="100" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="Password" Type="String" MaxLength="100" FixedLength="false" Unicode="false" Nullable="false" />
+        </EntityType>
+        <Association Name="FK__RCCM_Tick__id_ar__6D0D32F4">
+          <End Role="Areas" Type="Self.Areas" Multiplicity="1" />
+          <End Role="RCCM_Tickets" Type="Self.RCCM_Tickets" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Areas">
+              <PropertyRef Name="id_area" />
+            </Principal>
+            <Dependent Role="RCCM_Tickets">
+              <PropertyRef Name="id_area" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__Metas_Dia__id_pr__66603565">
+          <End Role="Productos" Type="Self.Productos" Multiplicity="1" />
+          <End Role="Metas_Diarias" Type="Self.Metas_Diarias" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Productos">
+              <PropertyRef Name="id_producto" />
+            </Principal>
+            <Dependent Role="Metas_Diarias">
+              <PropertyRef Name="id_producto" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__Produccio__id_pr__628FA481">
+          <End Role="Productos" Type="Self.Productos" Multiplicity="1" />
+          <End Role="Produccion_Calidad" Type="Self.Produccion_Calidad" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Productos">
+              <PropertyRef Name="id_producto" />
+            </Principal>
+            <Dependent Role="Produccion_Calidad">
+              <PropertyRef Name="id_producto" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__RCCM_Tick__id_pr__6C190EBB">
+          <End Role="Productos" Type="Self.Productos" Multiplicity="0..1" />
+          <End Role="RCCM_Tickets" Type="Self.RCCM_Tickets" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Productos">
+              <PropertyRef Name="id_producto" />
+            </Principal>
+            <Dependent Role="RCCM_Tickets">
+              <PropertyRef Name="id_producto" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="SprintRayEntities" annotation:LazyLoadingEnabled="true">
+          <EntitySet Name="Areas" EntityType="Self.Areas" />
+          <EntitySet Name="Defectos_Tipos" EntityType="Self.Defectos_Tipos" />
+          <EntitySet Name="Metas_Diarias" EntityType="Self.Metas_Diarias" />
+          <EntitySet Name="Produccion_Calidad" EntityType="Self.Produccion_Calidad" />
+          <EntitySet Name="Productos" EntityType="Self.Productos" />
+          <EntitySet Name="RCCM_Tickets" EntityType="Self.RCCM_Tickets" />
+          <EntitySet Name="Usuarios" EntityType="Self.Usuarios" />
+          <AssociationSet Name="FK__RCCM_Tick__id_ar__6D0D32F4" Association="Self.FK__RCCM_Tick__id_ar__6D0D32F4">
+            <End Role="Areas" EntitySet="Areas" />
+            <End Role="RCCM_Tickets" EntitySet="RCCM_Tickets" />
+          </AssociationSet>
+          <AssociationSet Name="FK__Metas_Dia__id_pr__66603565" Association="Self.FK__Metas_Dia__id_pr__66603565">
+            <End Role="Productos" EntitySet="Productos" />
+            <End Role="Metas_Diarias" EntitySet="Metas_Diarias" />
+          </AssociationSet>
+          <AssociationSet Name="FK__Produccio__id_pr__628FA481" Association="Self.FK__Produccio__id_pr__628FA481">
+            <End Role="Productos" EntitySet="Productos" />
+            <End Role="Produccion_Calidad" EntitySet="Produccion_Calidad" />
+          </AssociationSet>
+          <AssociationSet Name="FK__RCCM_Tick__id_pr__6C190EBB" Association="Self.FK__RCCM_Tick__id_pr__6C190EBB">
+            <End Role="Productos" EntitySet="Productos" />
+            <End Role="RCCM_Tickets" EntitySet="RCCM_Tickets" />
+          </AssociationSet>
+          <AssociationSet Name="FK__RCCM_Tick__id_de__6E01572D" Association="SprintRayModel.FK__RCCM_Tick__id_de__6E01572D">
+            <End Role="Defectos_Tipos" EntitySet="Defectos_Tipos" />
+            <End Role="RCCM_Tickets" EntitySet="RCCM_Tickets" />
+          </AssociationSet>
+        </EntityContainer>
+        <Association Name="FK__RCCM_Tick__id_de__6E01572D">
+          <End Type="SprintRayModel.Defectos_Tipos" Role="Defectos_Tipos" Multiplicity="0..1" />
+          <End Type="SprintRayModel.RCCM_Tickets" Role="RCCM_Tickets" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Defectos_Tipos">
+              <PropertyRef Name="id_defecto" />
+            </Principal>
+            <Dependent Role="RCCM_Tickets">
+              <PropertyRef Name="id_defecto" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+      </Schema>
+    </edmx:ConceptualModels>
+    <!-- C-S mapping content -->
+    <edmx:Mappings>
+      <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
+        <EntityContainerMapping StorageEntityContainer="SprintRayModelStoreContainer" CdmEntityContainer="SprintRayEntities">
+          <EntitySetMapping Name="Areas">
+            <EntityTypeMapping TypeName="SprintRayModel.Areas">
+              <MappingFragment StoreEntitySet="Areas">
+                <ScalarProperty Name="id_area" ColumnName="id_area" />
+                <ScalarProperty Name="nombre" ColumnName="nombre" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Defectos_Tipos">
+            <EntityTypeMapping TypeName="SprintRayModel.Defectos_Tipos">
+              <MappingFragment StoreEntitySet="Defectos_Tipos">
+                <ScalarProperty Name="fecha_hallazgo" ColumnName="fecha_hallazgo" />
+                <ScalarProperty Name="id_defecto" ColumnName="id_defecto" />
+                <ScalarProperty Name="descripcion" ColumnName="descripcion" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Metas_Diarias">
+            <EntityTypeMapping TypeName="SprintRayModel.Metas_Diarias">
+              <MappingFragment StoreEntitySet="Metas_Diarias">
+                <ScalarProperty Name="id_meta" ColumnName="id_meta" />
+                <ScalarProperty Name="fecha" ColumnName="fecha" />
+                <ScalarProperty Name="id_producto" ColumnName="id_producto" />
+                <ScalarProperty Name="cantidad_meta" ColumnName="cantidad_meta" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Produccion_Calidad">
+            <EntityTypeMapping TypeName="SprintRayModel.Produccion_Calidad">
+              <MappingFragment StoreEntitySet="Produccion_Calidad">
+                <ScalarProperty Name="activo" ColumnName="activo" />
+                <ScalarProperty Name="id_registro" ColumnName="id_registro" />
+                <ScalarProperty Name="fecha" ColumnName="fecha" />
+                <ScalarProperty Name="id_producto" ColumnName="id_producto" />
+                <ScalarProperty Name="cantidad_producida" ColumnName="cantidad_producida" />
+                <ScalarProperty Name="cantidad_defectuosa" ColumnName="cantidad_defectuosa" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Productos">
+            <EntityTypeMapping TypeName="SprintRayModel.Productos">
+              <MappingFragment StoreEntitySet="Productos">
+                <ScalarProperty Name="id_producto" ColumnName="id_producto" />
+                <ScalarProperty Name="nombre" ColumnName="nombre" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="RCCM_Tickets">
+            <EntityTypeMapping TypeName="SprintRayModel.RCCM_Tickets">
+              <MappingFragment StoreEntitySet="RCCM_Tickets">
+                <ScalarProperty Name="id_defecto" ColumnName="id_defecto" />
+                <ScalarProperty Name="id_rccm" ColumnName="id_rccm" />
+                <ScalarProperty Name="fecha_reporte" ColumnName="fecha_reporte" />
+                <ScalarProperty Name="id_producto" ColumnName="id_producto" />
+                <ScalarProperty Name="id_area" ColumnName="id_area" />
+                <ScalarProperty Name="problema_descripcion" ColumnName="problema_descripcion" />
+                <ScalarProperty Name="medida_contencion" ColumnName="medida_contencion" />
+                <ScalarProperty Name="plan_accion_como" ColumnName="plan_accion_como" />
+                <ScalarProperty Name="fecha_limite_cuando" ColumnName="fecha_limite_cuando" />
+                <ScalarProperty Name="estatus" ColumnName="estatus" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Usuarios">
+            <EntityTypeMapping TypeName="SprintRayModel.Usuarios">
+              <MappingFragment StoreEntitySet="Usuarios">
+                <ScalarProperty Name="Id_usuario" ColumnName="Id_usuario" />
+                <ScalarProperty Name="Nombre" ColumnName="Nombre" />
+                <ScalarProperty Name="Usuario" ColumnName="Usuario" />
+                <ScalarProperty Name="Password" ColumnName="Password" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+        </EntityContainerMapping>
+      </Mapping>
+    </edmx:Mappings>
+  </edmx:Runtime>
+  <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <Connection>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="MetadataArtifactProcessing" Value="EmbedInOutputAssembly" />
+      </DesignerInfoPropertySet>
+    </Connection>
+    <Options>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="ValidateOnBuild" Value="true" />
+        <DesignerProperty Name="EnablePluralization" Value="false" />
+        <DesignerProperty Name="IncludeForeignKeysInModel" Value="true" />
+        <DesignerProperty Name="UseLegacyProvider" Value="false" />
+        <DesignerProperty Name="CodeGenerationStrategy" Value="Ninguno" />
+      </DesignerInfoPropertySet>
+    </Options>
+    <!-- Diagram content (shape and connector positions) -->
+    <Diagrams></Diagrams>
+  </Designer>
+</edmx:Edmx>

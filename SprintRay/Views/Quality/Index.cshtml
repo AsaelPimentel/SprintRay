@@ -1,0 +1,170 @@
+﻿@{
+    ViewBag.Title = "Dashboard de Calidad";
+    Layout = "~/Views/Shared/_Layout.cshtml"; // Usa tu layout personalizado
+
+    // 👇 NUEVO: Lógica añadida para calcular días hábiles idéntica a la del Home
+    DateTime hoy = DateTime.Now;
+    int totalDiasMes = DateTime.DaysInMonth(hoy.Year, hoy.Month);
+    int totalDiasHabiles = 0;
+    int diaHabilActual = 0;
+
+    for (int d = 1; d <= totalDiasMes; d++)
+    {
+        DateTime fecha = new DateTime(hoy.Year, hoy.Month, d);
+        if (fecha.DayOfWeek != DayOfWeek.Saturday && fecha.DayOfWeek != DayOfWeek.Sunday)
+        {
+            totalDiasHabiles++;
+            if (d <= hoy.Day)
+            {
+                diaHabilActual++;
+            }
+        }
+    }
+}
+
+<style>
+    :root {
+        --q-blue: #007bff;
+        --card-bg: #ffffff;
+        --sprint-black: #12161f;
+        --sprint-red: #E31837; /* Añadido color rojo para el hover */
+    }
+
+    /* 👇 NUEVO: Estilos copiados del Home para mantener el mismo formato exacto */
+    .link-char {
+        text-decoration: none;
+        color: inherit;
+        display: inline-block;
+        transition: transform 0.2s, color 0.2s;
+    }
+
+    .link-char:hover {
+        color: var(--sprint-red);
+        transform: scale(1.2);
+    }
+
+    .date-counter-box {
+        background: var(--sprint-black);
+        color: white;
+        padding: 8px 16px; /* Ajustado ligeramente para cabecera de módulo */
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        text-align: center;
+        line-height: 1.4;
+    }
+
+    /* Contenedor de KPIs */
+    .kpi-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-bottom: 40px;
+    }
+
+    .kpi-card {
+        background: var(--card-bg);
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        border-left: 5px solid var(--q-blue);
+        position: relative;
+    }
+
+    .kpi-label { font-weight: 700; color: #6c757d; font-size: 0.8rem; text-transform: uppercase; }
+    .kpi-value { font-size: 2.2rem; font-weight: 800; color: var(--sprint-black); }
+
+    /* Colores dinámicos para el Yield */
+    .text-yield { color: @(ViewBag.Yield >= 98 ? "#28a745" : (ViewBag.Yield >= 90 ? "#ffc107" : "#dc3545")); }
+
+    /* Botones de Navegación Estilo Card */
+    .menu-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+    }
+
+    .menu-item {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        text-align: center;
+        text-decoration: none;
+        color: var(--sprint-black);
+        transition: all 0.3s ease;
+        border: 1px solid #eee;
+    }
+
+    .menu-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        border-color: var(--q-blue);
+        color: var(--q-blue);
+    }
+
+    .menu-item i { font-size: 2.5rem; margin-bottom: 15px; display: block; }
+</style>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2><i class="fa-solid fa-q text-primary me-2"></i> Quality: Centro de Mando</h2>
+
+        <div class="date-counter-box">
+            <div class="small text-uppercase fw-bold text-muted" style="font-size: 0.7rem; letter-spacing: 0.5px;">
+                <a href="#" class="link-char">@hoy.ToString("dddd, dd MMMM yyyy")</a>
+            </div>
+            <div class="fw-bold" style="font-size: 0.95rem;">
+                <a href="#" class="link-char">D</a><a href="#" class="link-char">í</a><a href="#" class="link-char">a</a>
+                <a href="#" class="link-char">@diaHabilActual</a>
+                <a href="#" class="link-char">d</a><a href="#" class="link-char">e</a>
+                <a href="#" class="link-char">@totalDiasHabiles</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="kpi-container">
+        <div class="kpi-card" style="border-left-color: #007bff;">
+            <div class="kpi-label">Cumplimiento de Meta</div>
+            <div class="kpi-value">@ViewBag.Cumplimiento.ToString("0")%</div>
+            <div class="progress mt-2" style="height: 8px;">
+                <div class="progress-bar" style="width: @ViewBag.Cumplimiento%"></div>
+            </div>
+            <small class="text-muted">@ViewBag.TotalProducido de @ViewBag.MetaTotal pz</small>
+        </div>
+
+        <div class="kpi-card" style="border-left-color: #28a745;">
+            <div class="kpi-label">Yield del Día (FPY)</div>
+            <div class="kpi-value text-yield">@ViewBag.Yield.ToString("0.0")%</div>
+            <small class="text-muted">@ViewBag.TotalDefectos piezas defectuosas hoy</small>
+        </div>
+
+        <div class="kpi-card" style="border-left-color: #dc3545;">
+            <div class="kpi-label">Tickets RCCM en Riesgo</div>
+            <div class="kpi-value text-danger">@ViewBag.TicketsRiesgo</div>
+            <small class="text-muted">Abiertos o vencidos</small>
+        </div>
+    </div>
+
+    <h5 class="mb-3 fw-bold text-secondary">GESTIÓN OPERATIVA</h5>
+    <div class="menu-grid">
+        <a href="@Url.Action("Create", "Quality")" class="menu-item">
+            <i class="fa-solid fa-clipboard-check text-primary"></i>
+            <strong>Capturar Producción</strong>
+        </a>
+        <a href="@Url.Action("MetasDiarias", "Quality")" class="menu-item">
+            <i class="fa-solid fa-bullseye text-success"></i>
+            <strong>Fijar Metas</strong>
+        </a>
+        <a href="@Url.Action("Rendimiento", "Quality")" class="menu-item">
+            <i class="fa-solid fa-chart-line text-danger"></i>
+            <strong>Gráficas de Rendimiento</strong>
+        </a>
+        <a href="@Url.Action("RCCM", "Quality")" class="menu-item">
+            <i class="fa-solid fa-screwdriver-wrench text-warning"></i>
+            <strong>Gestión RCCM</strong>
+        </a>
+        <a href="@Url.Action("CatalogoDefectos", "Quality")" class="menu-item">
+            <i class="fa-solid fa-tags text-secondary"></i>
+            <strong>Tipos de Defectos</strong>
+        </a>
+    </div>
+</div>

@@ -1,0 +1,109 @@
+﻿:root {
+    --brand-red: #E31837;
+    --brand-black: #1A1A1A;
+    --bg-gray: #F4F7F9;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-gray);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 15px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+.card-header-custom {
+    background-color: #ffffff;
+    padding: 40px 20px 20px 20px;
+    text-align: center;
+    border-bottom: 1px solid #eee;
+}
+
+.brand-logo {
+    max-height: 65px;
+    width: auto;
+    margin-bottom: 15px;
+}
+
+.form-label {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--brand-black);
+    margin-bottom: 8px;
+}
+
+/* ========================================================
+   ESTA ES LA SOLUCIÓN: ROMPEMOS LA RESTRICCIÓN DE ASP.NET
+======================================================== */
+input.form-control, button.btn-login {
+    height: 50px !important; /* ALTO EXACTO */
+    width: 100% !important; /* ANCHO EXACTO */
+    max-width: 100% !important; /* ESTO MATA EL LÍMITE DE ASP.NET */
+    padding: 0 15px !important;
+    font-size: 1rem !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+}
+
+input.form-control {
+    border: 1px solid #D1D9E0;
+    transition: all 0.2s ease;
+}
+
+    input.form-control:focus {
+        border-color: var(--brand-red);
+        box-shadow: 0 0 0 4px rgba(227, 24, 55, 0.1);
+        outline: none;
+    }
+
+button.btn-login {
+    background-color: var(--brand-black);
+    border: 1px solid transparent;
+    color: white;
+    font-weight: 600;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.3s ease;
+}
+
+    button.btn-login:hover {
+        background-color: var(--brand-red);
+        color: white;
+    }
+/* ======================================================== */
+
+.validation-summary {
+    font-size: 0.9rem;
+    border-radius: 8px;
+    background-color: rgba(227, 24, 55, 0.05);
+    padding: 10px;
+}
+
+/* Ajustes para celulares */
+@media (max-width: 576px) {
+    body {
+        background-color: #ffffff;
+        align-items: flex-start;
+        padding-top: 50px;
+    }
+
+    .login-card {
+        box-shadow: none;
+        max-width: 100%;
+    }
+}

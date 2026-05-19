@@ -1,0 +1,108 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title - SprintRay +QDIP</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+
+    <style>
+        /* Estilos globales para toda la aplicación */
+        :root {
+            --sprint-red: #E31837;
+            --sprint-black: #12161f;
+            --bg-light: #f4f7f9;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light); /* Fondo gris muy claro para resaltar las tarjetas blancas */
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh; /* Asegura que el footer se vaya al fondo */
+        }
+
+        /* Navbar elegante */
+        .navbar-custom {
+            background-color: #ffffff;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05); /* Sombra sutil */
+            padding: 10px 0;
+        }
+
+        .brand-text {
+            font-weight: 800;
+            color: var(--sprint-black);
+            letter-spacing: 1px;
+            text-decoration: none;
+            font-size: 1.2rem;
+        }
+
+            .brand-text span {
+                color: var(--sprint-red);
+            }
+
+        /* Empujar el contenido para que el footer baje */
+        .body-content {
+            flex: 1;
+            padding-top: 20px;
+            padding-bottom: 40px;
+        }
+
+        /* Footer limpio */
+        .footer-custom {
+            background-color: #ffffff;
+            border-top: 1px solid #eaeaea;
+            padding: 20px 0;
+            text-align: center;
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-top: auto; /* Empuja el footer al final de la página */
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-custom sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="@Url.Action("Index", "Home")">
+                <img src="~/Content/images/SR_logo_2-color_Red_Black.png" alt="SprintRay" style="height: 35px;" class="me-3">
+                <span class="brand-text">+QDIP</span>
+            </a>
+
+            <button type="button" class="navbar-toggler border-0" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="fa-solid fa-bars text-dark"></i>
+            </button>
+
+            <div class="collapse navbar-collapse d-sm-inline-flex justify-content-end">
+                <ul class="navbar-nav">
+                    <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
+                        <a href="@Url.Action("CerrarSesion", "Access")" class="dropdown-item text-danger fw-bold">
+                            <i class="fa-solid fa-right-from-bracket me-2"></i> Cerrar Sesión
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container body-content">
+        @RenderBody()
+    </div>
+
+    <footer class="footer-custom">
+        <div class="container">
+            <p class="mb-0 fw-bold">&copy; @DateTime.Now.Year - SprintRay Operations Control</p>
+            <small>Desarrollado para la excelencia operativa.</small>
+        </div>
+    </footer>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/bootstrap")
+    @RenderSection("scripts", required: false)
+</body>
+</html>
