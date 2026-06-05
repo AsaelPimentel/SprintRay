@@ -24,9 +24,11 @@ namespace SprintRay.Models
         public System.DateTime fecha_limite_cuando { get; set; }
         public string estatus { get; set; }
         public Nullable<int> id_defecto { get; set; }
+        public Nullable<int> id_issue_prod { get; set; }
     
         public virtual Areas Areas { get; set; }
         public virtual Productos Productos { get; set; }
         public virtual Defectos_Tipos Defectos_Tipos { get; set; }
+        public virtual Produccion_Issues_Tipos Produccion_Issues_Tipos { get; set; }
     }
 }

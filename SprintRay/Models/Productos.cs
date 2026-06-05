@@ -18,8 +18,9 @@ namespace SprintRay.Models
         public Productos()
         {
             this.Metas_Diarias = new HashSet<Metas_Diarias>();
-            this.Produccion_Calidad = new HashSet<Produccion_Calidad>();
             this.RCCM_Tickets = new HashSet<RCCM_Tickets>();
+            this.Registro_Operacion_Diaria = new HashSet<Registro_Operacion_Diaria>();
+            this.Registro_Issues_Produccion = new HashSet<Registro_Issues_Produccion>();
         }
     
         public int id_producto { get; set; }
@@ -28,8 +29,10 @@ namespace SprintRay.Models
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<Metas_Diarias> Metas_Diarias { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
-        public virtual ICollection<Produccion_Calidad> Produccion_Calidad { get; set; }
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<RCCM_Tickets> RCCM_Tickets { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<Registro_Operacion_Diaria> Registro_Operacion_Diaria { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<Registro_Issues_Produccion> Registro_Issues_Produccion { get; set; }
     }
 }

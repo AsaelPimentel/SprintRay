@@ -18,6 +18,7 @@ namespace SprintRay.Models
         public Areas()
         {
             this.RCCM_Tickets = new HashSet<RCCM_Tickets>();
+            this.Registro_Operacion_Diaria = new HashSet<Registro_Operacion_Diaria>();
         }
     
         public int id_area { get; set; }
@@ -25,5 +26,7 @@ namespace SprintRay.Models
     
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<RCCM_Tickets> RCCM_Tickets { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<Registro_Operacion_Diaria> Registro_Operacion_Diaria { get; set; }
     }
 }

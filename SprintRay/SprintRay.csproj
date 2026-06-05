@@ -131,6 +131,7 @@
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Controllers\AccessController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\ProductionController.cs" />
     <Compile Include="Controllers\QualityController.cs" />
     <Compile Include="Filters\VerifySession.cs" />
     <Compile Include="Global.asax.cs">
@@ -139,19 +140,26 @@
     <Compile Include="Models\Areas.cs">
       <DependentUpon>SprintRayDB.tt</DependentUpon>
     </Compile>
+    <Compile Include="Models\DashboardQualityViewModel.cs" />
     <Compile Include="Models\Defectos_Tipos.cs">
       <DependentUpon>SprintRayDB.tt</DependentUpon>
     </Compile>
     <Compile Include="Models\Metas_Diarias.cs">
       <DependentUpon>SprintRayDB.tt</DependentUpon>
     </Compile>
-    <Compile Include="Models\Produccion_Calidad.cs">
+    <Compile Include="Models\Produccion_Issues_Tipos.cs">
       <DependentUpon>SprintRayDB.tt</DependentUpon>
     </Compile>
     <Compile Include="Models\Productos.cs">
       <DependentUpon>SprintRayDB.tt</DependentUpon>
     </Compile>
     <Compile Include="Models\RCCM_Tickets.cs">
+      <DependentUpon>SprintRayDB.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\Registro_Issues_Produccion.cs">
+      <DependentUpon>SprintRayDB.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\Registro_Operacion_Diaria.cs">
       <DependentUpon>SprintRayDB.tt</DependentUpon>
     </Compile>
     <Compile Include="Models\SprintRayDB.Context.cs">
@@ -170,6 +178,9 @@
       <DependentUpon>SprintRayDB.edmx</DependentUpon>
     </Compile>
     <Compile Include="Models\Usuarios.cs">
+      <DependentUpon>SprintRayDB.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\v_Dashboard_Produccion.cs">
       <DependentUpon>SprintRayDB.tt</DependentUpon>
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -252,6 +263,13 @@
     <Content Include="Views\Quality\CatalogoDefectos.cshtml" />
     <Content Include="Views\Quality\Rendimiento.cshtml" />
     <Content Include="Views\Quality\ReporteImpresion.cshtml" />
+    <Content Include="Views\Production\Index.cshtml" />
+    <Content Include="Views\Production\MetasDiarias.cshtml" />
+    <Content Include="Views\Production\Create.cshtml" />
+    <Content Include="Views\Production\Rendimiento.cshtml" />
+    <Content Include="Views\Production\CatalogoIssues.cshtml" />
+    <Content Include="Views\Production\RCCM.cshtml" />
+    <Content Include="Views\Production\ReporteImpresion.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

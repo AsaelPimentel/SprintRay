@@ -12,7 +12,7 @@ namespace SprintRay.Models
     using System;
     using System.Collections.Generic;
     
-    public partial class Produccion_Calidad
+    public partial class Registro_Operacion_Diaria
     {
         public int id_registro { get; set; }
         public System.DateTime fecha { get; set; }
@@ -20,7 +20,9 @@ namespace SprintRay.Models
         public int cantidad_producida { get; set; }
         public int cantidad_defectuosa { get; set; }
         public bool activo { get; set; }
+        public int id_area { get; set; }
     
         public virtual Productos Productos { get; set; }
+        public virtual Areas Areas { get; set; }
     }
 }

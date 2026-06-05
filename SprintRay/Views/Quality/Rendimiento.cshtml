@@ -3,54 +3,97 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<div class="container-fluid mt-4">
-    <a href="@Url.Action("Index", "Quality")" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-2">
-        <i class="fa-solid fa-arrow-left me-1"></i> Volver
-    </a>
-    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+<style>
+    .filter-btn {
+        font-weight: bold;
+        border-radius: 20px;
+        padding: 5px 20px;
+        transition: all 0.3s;
+        border: 1px solid #dee2e6;
+    }
+
+        .filter-btn.active {
+            background-color: #212529 !important;
+            color: white !important;
+            border-color: #212529 !important;
+            box-shadow: 0 4px 10px rgba(33, 37, 41, 0.3);
+        }
+
+    .card-dashboard {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+
+    .card-title-icon {
+        background: rgba(33, 37, 41, 0.08);
+        color: #212529;
+        padding: 10px;
+        border-radius: 10px;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        width: 40px;
+        height: 40px;
+    }
+
+    .stat-number {
+        font-size: 1.8rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+</style>
+
+<div class="container-fluid mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
         <div>
-            <h2 class="text-dark fw-bold m-0">Rendimiento e Indicadores</h2>
-            <small class="text-muted">Análisis de eficiencia de producción y contención de defectos</small>
+            <a href="@Url.Action("Index", "Quality")" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-2">
+                <i class="fa-solid fa-arrow-left me-1"></i> Volver al Centro de Mando
+            </a>
+            <h2 class="text-dark fw-bold m-0"><i class="fa-solid fa-microscope text-primary me-2"></i> Análisis de Calidad y Yield</h2>
+            <small class="text-muted">Control de eficiencia de producción y contención de defectos</small>
         </div>
 
-        <div class="btn-group shadow-sm" role="group" aria-label="Filtro temporal">
-            <button type="button" class="btn btn-outline-secondary active filter-btn" data-filter="diario">Diario</button>
-            <button type="button" class="btn btn-outline-secondary filter-btn" data-filter="semanal">Semanal</button>
-            <button type="button" class="btn btn-outline-secondary filter-btn" data-filter="mensual">Mensual</button>
+        <div class="btn-group bg-white shadow-sm p-1 rounded-pill" role="group">
+            <button type="button" class="btn btn-light active filter-btn" data-filter="diario">Diario</button>
+            <button type="button" class="btn btn-light filter-btn" data-filter="semanal">Semanal</button>
+            <button type="button" class="btn btn-light filter-btn" data-filter="mensual">Mensual</button>
         </div>
     </div>
 
     <div class="row">
         <div class="col-xl-8 col-lg-7 mb-4">
-            <div class="card border-0 shadow-sm rounded-3">
-                <div class="card-header bg-white border-0 pt-3">
-                    <h5 class="card-title fw-semibold text-secondary m-0">Volumen Producido vs Calidad</h5>
+            <div class="card card-dashboard h-100 p-4">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="card-title-icon me-3"><i class="fa-solid fa-chart-column fs-5"></i></div>
+                    <h5 class="fw-bold m-0">Volumen Producido vs Efectividad (Yield)</h5>
                 </div>
-                <div class="card-body p-4">
-                    <div style="position: relative; height: 350px;">
-                        <canvas id="canvasProduccion"></canvas>
-                    </div>
+                <div style="position: relative; height: 350px;">
+                    <canvas id="canvasProduccion"></canvas>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-4 col-lg-5 mb-4">
-            <div class="card border-0 shadow-sm rounded-3 h-100">
-                <div class="card-header bg-white border-0 pt-3">
-                    <h5 class="card-title fw-semibold text-secondary m-0">Distribución de Calidad</h5>
+            <div class="card card-dashboard h-100 p-4 d-flex flex-column">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="card-title-icon me-3 text-success" style="background: rgba(25, 135, 84, 0.1);"><i class="fa-solid fa-check-double fs-5"></i></div>
+                    <h5 class="fw-bold m-0">Distribución Global</h5>
                 </div>
-                <div class="card-body d-flex flex-column justify-content-center align-items-center">
-                    <div style="position: relative; height: 220px; width: 100%;">
+
+                <div class="flex-grow-1 d-flex flex-column justify-content-center align-items-center">
+                    <div style="position: relative; height: 230px; width: 100%;">
                         <canvas id="canvasDonaCalidad"></canvas>
                     </div>
-                    <div class="mt-4 text-center w-100 row border-top pt-3">
+
+                    <div class="mt-4 text-center w-100 row pt-3">
                         <div class="col-6 border-end">
-                            <span class="text-muted small d-block">Piezas OK</span>
-                            <strong id="txtTotalOK" class="fs-5 text-success">0</strong>
+                            <span class="text-muted fw-bold small d-block text-uppercase mb-1">Piezas OK</span>
+                            <span id="txtTotalOK" class="stat-number text-success">0</span>
                         </div>
                         <div class="col-6">
-                            <span class="text-muted small d-block">Defectuosas</span>
-                            <strong id="txtTotalDefectos" class="fs-5 text-danger">0</strong>
+                            <span class="text-muted fw-bold small d-block text-uppercase mb-1">Defectos</span>
+                            <span id="txtTotalDefectos" class="stat-number text-danger">0</span>
                         </div>
                     </div>
                 </div>
@@ -72,11 +115,9 @@
 
             // Manejador del cambio de filtros dinámicos (Sin recarga de página)
             $(".filter-btn").click(function () {
-                $(".filter-btn").removeClass("active");
+                $(".filter-btn").removeClass("active btn-dark");
                 $(this).addClass("active");
-
-                const filtro = $(this).data("filter");
-                solicitarDatosRendimiento(filtro);
+                solicitarDatosRendimiento($(this).data("filter"));
             });
         });
 
@@ -90,8 +131,8 @@
                     construirGraficaPrincipal(data);
                     construirGraficaDona(data);
                 },
-                error: function (xhr, status, error) {
-                    console.error("Error al obtener los datos de rendimiento de calidad: ", error);
+                error: function (error) {
+                    console.error("Error al cargar datos: ", error);
                 }
             });
         }
@@ -102,11 +143,18 @@
             const defectos = data.map(i => i.Defectuoso);
             const rendimiento = data.map(i => i.Rendimiento);
 
-            if (chartProduccion) {
-                chartProduccion.destroy(); // Limpiar gráfico anterior antes de redibujar
-            }
-
             const ctx = document.getElementById('canvasProduccion').getContext('2d');
+
+            // Creación de gradientes modernos
+            let gradProducido = ctx.createLinearGradient(0, 0, 0, 400);
+            gradProducido.addColorStop(0, '#adb5bd'); // Gris claro
+            gradProducido.addColorStop(1, '#e9ecef');
+
+            let gradDefectos = ctx.createLinearGradient(0, 0, 0, 400);
+            gradDefectos.addColorStop(0, '#E31837'); // Rojo SprintRay
+            gradDefectos.addColorStop(1, '#ff4d66');
+
+            if (chartProduccion) chartProduccion.destroy();
 
             chartProduccion = new Chart(ctx, {
                 type: 'bar',
@@ -114,53 +162,64 @@
                     labels: labels,
                     datasets: [
                         {
-                            label: '% Rendimiento Efectivo',
+                            label: '% Rendimiento (Yield)',
                             type: 'line',
                             data: rendimiento,
-                            borderColor: '#212529', // Gris oscuro / Negro minimalista
-                            backgroundColor: 'transparent',
+                            borderColor: '#212529', // Negro elegante
+                            backgroundColor: 'rgba(33, 37, 41, 0.1)',
                             borderWidth: 3,
-                            pointBackgroundColor: '#dc3545', // Punto de resalte en rojo
+                            pointBackgroundColor: '#fff',
+                            pointBorderColor: '#212529',
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
                             yAxisID: 'yAxisPorcentaje',
-                            tension: 0.25
-                        },
-                        {
-                            label: 'Cantidad Defectuosa',
-                            data: defectos,
-                            backgroundColor: 'rgba(220, 53, 69, 0.85)', // Rojo de alerta
-                            borderRadius: 4,
-                            yAxisID: 'yAxisVolumen'
+                            tension: 0.4, // Curvas suaves y dinámicas
+                            fill: true,
+                            order: 0
                         },
                         {
                             label: 'Total Producido',
                             data: produccion,
-                            backgroundColor: 'rgba(173, 181, 189, 0.35)', // Gris neutro plano
-                            borderRadius: 4,
-                            yAxisID: 'yAxisVolumen'
+                            backgroundColor: gradProducido,
+                            borderRadius: 6,
+                            yAxisID: 'yAxisVolumen',
+                            order: 2,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.8
+                        },
+                        {
+                            label: 'Cantidad Defectuosa',
+                            data: defectos,
+                            backgroundColor: gradDefectos,
+                            borderRadius: 6,
+                            yAxisID: 'yAxisVolumen',
+                            order: 1,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.8,
+                            boxShadow: '0px 4px 10px rgba(0,0,0,0.1)'
                         }
                     ]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
                     plugins: {
-                        legend: { position: 'top' }
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
+                        tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', padding: 12, titleFont: { size: 14 } }
                     },
                     scales: {
                         yAxisVolumen: {
-                            type: 'linear',
-                            position: 'left',
-                            title: { display: true, text: 'Volumen de Piezas' },
-                            grid: { drawOnChartArea: true }
+                            type: 'linear', position: 'left',
+                            grid: { borderDash: [5, 5], color: '#f8f9fa' }
                         },
                         yAxisPorcentaje: {
-                            type: 'linear',
-                            position: 'right',
-                            title: { display: true, text: 'Porcentaje (%)' },
-                            min: 0,
-                            max: 100,
-                            grid: { drawOnChartArea: false } // Evita duplicar líneas de cuadrícula cruzadas
-                        }
+                            type: 'linear', position: 'right',
+                            min: 0, max: 100, // Tope al 100%
+                            ticks: { callback: function(value) { return value + "%" } },
+                            grid: { drawOnChartArea: false }
+                        },
+                        x: { grid: { display: false } }
                     }
                 }
             });
@@ -173,15 +232,13 @@
 
             if (totalOK < 0) totalOK = 0;
 
-            // Actualización de los contadores numéricos inferiores
-            $('#txtTotalOK').text(totalOK.toLocaleString());
-            $('#txtTotalDefectos').text(totalDefectuoso.toLocaleString());
-
-            if (chartDona) {
-                chartDona.destroy();
-            }
+            // Animación de los números
+            $('#txtTotalOK').text(totalOK.toLocaleString('en-US'));
+            $('#txtTotalDefectos').text(totalDefectuoso.toLocaleString('en-US'));
 
             const ctxDona = document.getElementById('canvasDonaCalidad').getContext('2d');
+
+            if (chartDona) chartDona.destroy();
 
             chartDona = new Chart(ctxDona, {
                 type: 'doughnut',
@@ -189,17 +246,29 @@
                     labels: ['Aceptadas (OK)', 'Defectuosas'],
                     datasets: [{
                         data: [totalOK, totalDefectuoso],
-                        backgroundColor: ['#198754', '#dc3545'], // Verde Éxito vs Rojo Alerta
-                        borderWidth: 2
+                        backgroundColor: ['#28a745', '#E31837'], // Verde y Rojo SprintRay
+                        hoverOffset: 4,
+                        borderWidth: 0
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom' }
+                        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let value = context.raw;
+                                    let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    let percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                                    return ` ${context.label}: ${value} piezas (${percentage}%)`;
+                                }
+                            }
+                        }
                     },
-                    cutout: '72%' // Diseño de anillo estilizado y limpio
+                    cutout: '75%', // Anillo delgado y elegante
+                    layout: { padding: 10 }
                 }
             });
         }

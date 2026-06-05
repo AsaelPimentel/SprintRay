@@ -4,19 +4,26 @@
   <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
     <!-- Diagram content (shape and connector positions) -->
     <edmx:Diagrams>
-      <Diagram DiagramId="d6adb3302b974c59a5d31c416ca8eb0a" Name="Diagram1">
+      <Diagram DiagramId="d6adb3302b974c59a5d31c416ca8eb0a" Name="Diagram1" ZoomLevel="82">
         <EntityTypeShape EntityType="SprintRayModel.Areas" Width="1.5" PointX="3.75" PointY="0.875" IsExpanded="true" />
         <EntityTypeShape EntityType="SprintRayModel.Defectos_Tipos" Width="1.5" PointX="0.75" PointY="0.75" IsExpanded="true" />
         <EntityTypeShape EntityType="SprintRayModel.Metas_Diarias" Width="1.5" PointX="3" PointY="3.25" IsExpanded="true" />
-        <EntityTypeShape EntityType="SprintRayModel.Produccion_Calidad" Width="1.5" PointX="3" PointY="5.875" IsExpanded="true" />
         <EntityTypeShape EntityType="SprintRayModel.Productos" Width="1.5" PointX="0.75" PointY="4.625" IsExpanded="true" />
         <EntityTypeShape EntityType="SprintRayModel.RCCM_Tickets" Width="1.5" PointX="6" PointY="4.125" IsExpanded="true" />
         <EntityTypeShape EntityType="SprintRayModel.Usuarios" Width="1.5" PointX="5.75" PointY="0.75" IsExpanded="true" />
         <AssociationConnector Association="SprintRayModel.FK__RCCM_Tick__id_ar__6D0D32F4" ManuallyRouted="false" />
         <AssociationConnector Association="SprintRayModel.FK__Metas_Dia__id_pr__66603565" ManuallyRouted="false" />
-        <AssociationConnector Association="SprintRayModel.FK__Produccio__id_pr__628FA481" ManuallyRouted="false" />
         <AssociationConnector Association="SprintRayModel.FK__RCCM_Tick__id_pr__6C190EBB" ManuallyRouted="false" />
         <AssociationConnector Association="SprintRayModel.FK__RCCM_Tick__id_de__6E01572D" />
+        <EntityTypeShape EntityType="SprintRayModel.Produccion_Issues_Tipos" Width="1.5" PointX="3.75" PointY="13" />
+        <EntityTypeShape EntityType="SprintRayModel.Registro_Issues_Produccion" Width="1.5" PointX="6" PointY="8.625" />
+        <EntityTypeShape EntityType="SprintRayModel.Registro_Operacion_Diaria" Width="1.5" PointX="3" PointY="9.875" />
+        <AssociationConnector Association="SprintRayModel.FK__Registro___id_is__2645B050" />
+        <AssociationConnector Association="SprintRayModel.FK__Registro___id_pr__22751F6C" />
+        <AssociationConnector Association="SprintRayModel.FK__Registro___id_pr__25518C17" />
+        <AssociationConnector Association="SprintRayModel.FK__Registro___id_ar__2FCF1A8A" />
+        <AssociationConnector Association="SprintRayModel.FK__RCCM_Tick__id_is__30C33EC3" />
+        <EntityTypeShape EntityType="SprintRayModel.v_Dashboard_Produccion" Width="1.5" PointX="8.375" PointY="0.75" />
       </Diagram>
     </edmx:Diagrams>
   </edmx:Designer>

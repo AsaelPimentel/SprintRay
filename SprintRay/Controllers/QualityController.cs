@@ -17,12 +17,21 @@ namespace SprintRay.Controllers
         {
             DateTime hoy = DateTime.Today;
 
-            var produccionHoy = db.Produccion_Calidad.Where(p => p.fecha == hoy).ToList();
-            int totalProducido = produccionHoy.Sum(p => p.cantidad_producida);
-            int totalDefectos = produccionHoy.Sum(p => p.cantidad_defectuosa);
+            // ESTA ES LA VARIABLE QUE FALTABA (Debe estar dentro del método)
+            int idAreaCalidad = 1;
+
+            // -----------------------------------------------------------------
+            // PARTE A: TU LÓGICA ORIGINAL
+            // -----------------------------------------------------------------
+            var produccionHoy = db.Registro_Operacion_Diaria
+                                  .Where(p => p.fecha == hoy && p.activo == true && p.id_area == idAreaCalidad)
+                                  .ToList();
+
+            int totalProducido = produccionHoy.Sum(p => (int?)p.cantidad_producida) ?? 0;
+            int totalDefectos = produccionHoy.Sum(p => (int?)p.cantidad_defectuosa) ?? 0;
 
             var metasHoy = db.Metas_Diarias.Where(m => m.fecha == hoy).ToList();
-            int metaTotal = metasHoy.Sum(m => m.cantidad_meta);
+            int metaTotal = metasHoy.Sum(m => (int?)m.cantidad_meta) ?? 0;
 
             int ticketsRiesgo = db.RCCM_Tickets
                 .Count(t => t.estatus != "Cerrado" && t.fecha_limite_cuando <= hoy);
@@ -35,7 +44,72 @@ namespace SprintRay.Controllers
             ViewBag.Cumplimiento = metaTotal > 0 ? (double)totalProducido / metaTotal * 100 : 0;
             ViewBag.Yield = totalProducido > 0 ? (double)(totalProducido - totalDefectos) / totalProducido * 100 : 0;
 
-            return View();
+
+            // -----------------------------------------------------------------
+            // PARTE B: NUEVA LÓGICA PARA LA LETRA "Q" Y EL CARRUSEL
+            // -----------------------------------------------------------------
+            int daysInMonth = DateTime.DaysInMonth(hoy.Year, hoy.Month);
+            var productos = db.Productos.ToList();
+            var carruselData = new List<SprintRay.Models.DashboardQualityViewModel>();
+
+            DateTime primerDiaMes = new DateTime(hoy.Year, hoy.Month, 1);
+            DateTime ultimoDiaMes = new DateTime(hoy.Year, hoy.Month, daysInMonth);
+
+            var metasMes = db.Metas_Diarias.Where(m => m.fecha >= primerDiaMes && m.fecha <= ultimoDiaMes).ToList();
+
+            var produccionMes = db.Registro_Operacion_Diaria
+                                  .Where(p => p.fecha >= primerDiaMes && p.fecha <= ultimoDiaMes && p.activo == true && p.id_area == idAreaCalidad)
+                                  .ToList();
+
+            foreach (var prod in productos)
+            {
+                var diasHabiles = new List<SprintRay.Models.DiaMetaViewModel>();
+                int contadorDiasHabiles = 1;
+
+                for (int i = 1; i <= daysInMonth; i++)
+                {
+                    DateTime fechaIteracion = new DateTime(hoy.Year, hoy.Month, i);
+
+                    if (fechaIteracion.DayOfWeek != DayOfWeek.Saturday && fechaIteracion.DayOfWeek != DayOfWeek.Sunday)
+                    {
+                        string colorEstado = "gris";
+
+                        if (fechaIteracion <= hoy)
+                        {
+                            var metaDelDia = metasMes.FirstOrDefault(m => m.id_producto == prod.id_producto && m.fecha == fechaIteracion);
+                            var produccionDelDia = produccionMes.Where(p => p.id_producto == prod.id_producto && p.fecha == fechaIteracion).ToList();
+
+                            int totalProducidoDia = produccionDelDia.Sum(p => (int?)p.cantidad_producida) ?? 0;
+
+                            if (metaDelDia != null && metaDelDia.cantidad_meta > 0)
+                            {
+                                colorEstado = totalProducidoDia >= metaDelDia.cantidad_meta ? "verde" : "rojo";
+                            }
+                            else if (totalProducidoDia > 0)
+                            {
+                                colorEstado = "verde";
+                            }
+                        }
+
+                        diasHabiles.Add(new SprintRay.Models.DiaMetaViewModel
+                        {
+                            Dia = contadorDiasHabiles,
+                            Fecha = fechaIteracion,
+                            EstadoColor = colorEstado
+                        });
+
+                        contadorDiasHabiles++;
+                    }
+                }
+
+                carruselData.Add(new SprintRay.Models.DashboardQualityViewModel
+                {
+                    NombreProducto = prod.nombre,
+                    DiasHabiles = diasHabiles
+                });
+            }
+
+            return View(carruselData);
         }
 
         // =================================================================
@@ -70,34 +144,6 @@ namespace SprintRay.Controllers
             return View(metas);
         }
 
-        [HttpPost]
-        public JsonResult GuardarMeta(DateTime fecha, int id_producto, int cantidad)
-        {
-            try
-            {
-                var metaExistente = db.Metas_Diarias.FirstOrDefault(m => m.fecha == fecha && m.id_producto == id_producto);
-                if (metaExistente != null)
-                {
-                    metaExistente.cantidad_meta = cantidad;
-                }
-                else
-                {
-                    Metas_Diarias nuevaMeta = new Metas_Diarias
-                    {
-                        fecha = fecha,
-                        id_producto = id_producto,
-                        cantidad_meta = cantidad
-                    };
-                    db.Metas_Diarias.Add(nuevaMeta);
-                }
-                db.SaveChanges();
-                return Json(new { success = true });
-            }
-            catch (Exception ex)
-            {
-                return Json(new { success = false, message = "Error: " + ex.Message });
-            }
-        }
 
         // =================================================================
         // 3. CAPTURA DE PRODUCCIÓN (Operación)
@@ -108,52 +154,65 @@ namespace SprintRay.Controllers
         {
             ViewBag.id_producto = new SelectList(db.Productos, "id_producto", "nombre");
 
+            int idAreaCalidad = 1; // <-- 1 es Calidad en tu BD
+
             DateTime hoy = DateTime.Today;
-            DateTime inicioSemana = hoy.AddDays(-(int)hoy.DayOfWeek + (int)DayOfWeek.Monday);
-            DateTime finSemana = inicioSemana.AddDays(6);
+            DateTime primerDiaMes = new DateTime(hoy.Year, hoy.Month, 1);
+            int diasEnMes = DateTime.DaysInMonth(hoy.Year, hoy.Month);
+            DateTime ultimoDiaMes = new DateTime(hoy.Year, hoy.Month, diasEnMes);
             DateTime haceUnaSemana = hoy.AddDays(-7);
 
-            var historial = db.Produccion_Calidad
-                              .Where(p => p.fecha >= haceUnaSemana && p.activo == true)
+            // 1. Filtrar historial SOLO para Calidad (Área 1)
+            var historial = db.Registro_Operacion_Diaria
+                              .Where(p => p.fecha >= haceUnaSemana && p.activo == true && p.id_area == idAreaCalidad)
                               .OrderByDescending(p => p.fecha)
                               .ToList();
 
-            var metasSemana = db.Metas_Diarias.Where(m => m.fecha >= inicioSemana && m.fecha <= finSemana).ToList();
-            var produccionSemana = db.Produccion_Calidad.Where(p => p.fecha >= inicioSemana && p.fecha <= finSemana && p.activo == true).ToList();
+            var metasMes = db.Metas_Diarias.Where(m => m.fecha >= primerDiaMes && m.fecha <= ultimoDiaMes).ToList();
+
+            // 2. Filtrar producción del mes SOLO para Calidad (Para que las gráficas funcionen bien)
+            var produccionMes = db.Registro_Operacion_Diaria
+                                  .Where(p => p.fecha >= primerDiaMes && p.fecha <= ultimoDiaMes && p.activo == true && p.id_area == idAreaCalidad)
+                                  .ToList();
+
             var productos = db.Productos.ToList();
 
-            string[] nombresDias = { "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo" };
-
+            string[] nombresDias = { "Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado" };
             var desgloseGeneral = new List<DesgloseDiarioDTO>();
-            for (int i = 0; i < 7; i++)
+            int offsetSemana = (int)primerDiaMes.DayOfWeek;
+
+            for (int i = 1; i <= diasEnMes; i++)
             {
-                DateTime fechaDia = inicioSemana.AddDays(i);
-                int metaDelDia = metasSemana.Where(m => m.fecha.Date == fechaDia.Date).Sum(m => (int?)m.cantidad_meta) ?? 0;
-                int realDelDia = produccionSemana.Where(p => p.fecha.Date == fechaDia.Date).Sum(p => (int?)p.cantidad_producida) ?? 0;
+                DateTime fechaDia = new DateTime(hoy.Year, hoy.Month, i);
+                int numeroSemana = (i + offsetSemana - 1) / 7 + 1;
+
+                int metaDelDia = metasMes.Where(m => m.fecha.Date == fechaDia.Date).Sum(m => (int?)m.cantidad_meta) ?? 0;
+                int realDelDia = produccionMes.Where(p => p.fecha.Date == fechaDia.Date).Sum(p => (int?)p.cantidad_producida) ?? 0;
 
                 double porcentaje = metaDelDia > 0 ? Math.Round(((double)realDelDia / metaDelDia) * 100, 1) : 0;
 
                 desgloseGeneral.Add(new DesgloseDiarioDTO
                 {
-                    DiaNombre = nombresDias[i],
+                    DiaNombre = nombresDias[(int)fechaDia.DayOfWeek],
                     FechaCorta = fechaDia.ToString("dd/MM"),
                     Porcentaje = porcentaje > 120 ? 120 : porcentaje,
                     PorcentajeReal = porcentaje,
-                    EsHoy = fechaDia.Date == hoy.Date
+                    EsHoy = fechaDia.Date == hoy.Date,
+                    SemanaNombre = $"Week {numeroSemana}"
                 });
             }
 
             var desglosePorProducto = new List<DesgloseProductoDTO>();
             foreach (var prod in productos)
             {
-                if (metasSemana.Any(m => m.id_producto == prod.id_producto))
+                if (metasMes.Any(m => m.id_producto == prod.id_producto))
                 {
                     var datosDias = new List<double>();
-                    for (int i = 0; i < 7; i++)
+                    for (int i = 1; i <= diasEnMes; i++)
                     {
-                        DateTime fechaDia = inicioSemana.AddDays(i);
-                        int metaProd = metasSemana.Where(m => m.fecha.Date == fechaDia.Date && m.id_producto == prod.id_producto).Sum(m => (int?)m.cantidad_meta) ?? 0;
-                        int realProd = produccionSemana.Where(p => p.fecha.Date == fechaDia.Date && p.id_producto == prod.id_producto).Sum(p => (int?)p.cantidad_producida) ?? 0;
+                        DateTime fechaDia = new DateTime(hoy.Year, hoy.Month, i);
+                        int metaProd = metasMes.Where(m => m.fecha.Date == fechaDia.Date && m.id_producto == prod.id_producto).Sum(m => (int?)m.cantidad_meta) ?? 0;
+                        int realProd = produccionMes.Where(p => p.fecha.Date == fechaDia.Date && p.id_producto == prod.id_producto).Sum(p => (int?)p.cantidad_producida) ?? 0;
 
                         double porcentaje = metaProd > 0 ? Math.Round(((double)realProd / metaProd) * 100, 1) : 0;
                         datosDias.Add(porcentaje > 120 ? 120 : porcentaje);
@@ -170,7 +229,7 @@ namespace SprintRay.Controllers
 
             ViewBag.DesgloseSemanal = desgloseGeneral;
             ViewBag.DesglosePorProducto = desglosePorProducto;
-            ViewBag.RangoSemana = $"Semana del {inicioSemana:dd/MM} al {finSemana:dd/MM}";
+            ViewBag.RangoSemana = $"Mes de {hoy:MMMM yyyy}";
 
             return View(historial);
         }
@@ -178,10 +237,12 @@ namespace SprintRay.Controllers
         // --- MÉTODO POST (Guarda o Edita) ---
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Create(Produccion_Calidad model)
+        public ActionResult Create(Registro_Operacion_Diaria model)
         {
             try
             {
+                int idAreaCalidad = 1; // <-- 1 es Calidad en tu BD
+
                 if (ModelState.IsValid)
                 {
                     var meta = db.Metas_Diarias.FirstOrDefault(m => m.fecha == model.fecha && m.id_producto == model.id_producto);
@@ -191,40 +252,50 @@ namespace SprintRay.Controllers
                         return RedirectToAction("Create");
                     }
 
-                    int produccionPrevia = db.Produccion_Calidad
-                        .Where(p => p.fecha == model.fecha && p.id_producto == model.id_producto && p.id_registro != model.id_registro && p.activo == true)
+                    // Calculamos lo que Calidad ya ha capturado para que no se pase de la meta
+                    int produccionPrevia = db.Registro_Operacion_Diaria
+                        .Where(p => p.fecha == model.fecha && p.id_producto == model.id_producto && p.id_registro != model.id_registro && p.activo == true && p.id_area == idAreaCalidad)
                         .Sum(p => (int?)p.cantidad_producida) ?? 0;
 
                     if ((produccionPrevia + model.cantidad_producida) > meta.cantidad_meta)
                     {
-                        TempData["Error"] = $"Excede la meta diaria ({meta.cantidad_meta}). Ya capturado: {produccionPrevia}.";
+                        TempData["Error"] = $"Excede la meta diaria ({meta.cantidad_meta}). Ya capturado en Calidad: {produccionPrevia}.";
                         return RedirectToAction("Create");
                     }
 
                     if (model.id_registro > 0)
                     {
-                        var existente = db.Produccion_Calidad.Find(model.id_registro);
+                        var existente = db.Registro_Operacion_Diaria.Find(model.id_registro);
                         if (existente != null)
                         {
                             existente.fecha = model.fecha;
                             existente.id_producto = model.id_producto;
                             existente.cantidad_producida = model.cantidad_producida;
                             existente.cantidad_defectuosa = model.cantidad_defectuosa;
+                            existente.id_area = idAreaCalidad; // Forzamos el área 1
                             TempData["Exito"] = "Registro actualizado correctamente.";
                         }
                     }
                     else
                     {
                         model.activo = true;
-                        db.Produccion_Calidad.Add(model);
-                        TempData["Exito"] = "Registro de producción guardado correctamente.";
+                        model.id_area = idAreaCalidad; // Forzamos el área 1 al crear
+                        db.Registro_Operacion_Diaria.Add(model);
+                        TempData["Exito"] = "Registro de calidad guardado correctamente.";
                     }
                     db.SaveChanges();
                 }
             }
             catch (Exception ex)
             {
-                TempData["Error"] = "Ocurrió un error: " + ex.Message;
+                string errorReal = ex.Message;
+                if (ex.InnerException != null)
+                {
+                    errorReal += " | " + ex.InnerException.Message;
+                    if (ex.InnerException.InnerException != null)
+                        errorReal += " | " + ex.InnerException.InnerException.Message;
+                }
+                TempData["Error"] = "Error al guardar: " + errorReal;
             }
             return RedirectToAction("Create");
         }
@@ -235,7 +306,7 @@ namespace SprintRay.Controllers
         {
             try
             {
-                var registro = db.Produccion_Calidad.Find(id);
+                var registro = db.Registro_Operacion_Diaria.Find(id);
                 if (registro != null)
                 {
                     registro.activo = false;
@@ -251,7 +322,7 @@ namespace SprintRay.Controllers
         [HttpGet]
         public JsonResult GetRendimientoMensualDetallado()
         {
-            var query = db.Produccion_Calidad.Where(p => p.activo == true);
+            var query = db.Registro_Operacion_Diaria.Where(p => p.activo == true);
             var productos = db.Productos.ToList();
 
             var hoy = DateTime.Today;
@@ -319,6 +390,8 @@ namespace SprintRay.Controllers
             public double Porcentaje { get; set; }
             public double PorcentajeReal { get; set; }
             public bool EsHoy { get; set; }
+
+            public string SemanaNombre { get; set; } // <--- NUEVA PROPIEDAD
         }
 
         public class DesgloseProductoDTO
@@ -329,13 +402,20 @@ namespace SprintRay.Controllers
         }
 
         // =================================================================
-        // 4. TABLERO RCCM (Gestión de Problemas)
+        // 4. TABLERO RCCM (Gestión de Problemas - CALIDAD)
         // =================================================================
         public ActionResult RCCM()
         {
-            var tickets = db.RCCM_Tickets.Include("Areas").Include("Productos").Include("Defectos_Tipos").ToList();
+            // 1. FILTRAMOS SOLO TICKETS DE CALIDAD (Área 1)
+            var tickets = db.RCCM_Tickets
+                            .Include("Areas")
+                            .Include("Productos")
+                            .Include("Defectos_Tipos")
+                            .Where(t => t.id_area == 1) // <-- FILTRO APLICADO
+                            .ToList();
 
-            ViewBag.id_area = new SelectList(db.Areas, "id_area", "nombre");
+            // 2. Filtramos el catálogo para que solo envíe el Área 1
+            ViewBag.id_area = new SelectList(db.Areas.Where(a => a.id_area == 1), "id_area", "nombre");
             ViewBag.id_producto = new SelectList(db.Productos, "id_producto", "nombre");
             ViewBag.id_defecto = new SelectList(db.Defectos_Tipos, "id_defecto", "descripcion");
 
@@ -379,17 +459,20 @@ namespace SprintRay.Controllers
         {
             if (ModelState.IsValid)
             {
+                // BLINDAJE: Forzamos el Área 1 (Calidad) pase lo que pase en el HTML
+                ticket.id_area = 1;
+
                 if (ticket.id_rccm > 0)
                 {
                     var existente = db.RCCM_Tickets.Find(ticket.id_rccm);
                     if (existente != null)
                     {
-                        existente.id_area = ticket.id_area;
+                        existente.id_area = 1; // Mantenemos el Área 1
                         existente.id_producto = ticket.id_producto;
                         existente.id_defecto = ticket.id_defecto;
                         existente.problema_descripcion = ticket.problema_descripcion;
                         existente.medida_contencion = ticket.medida_contencion;
-                        existente.plan_accion_como = ticket.plan_accion_como; // <-- CORREGIDO COMPLETAMENTE
+                        existente.plan_accion_como = ticket.plan_accion_como;
                         existente.fecha_limite_cuando = ticket.fecha_limite_cuando;
                     }
                 }
@@ -404,11 +487,11 @@ namespace SprintRay.Controllers
                 return RedirectToAction("RCCM");
             }
 
-            ViewBag.id_area = new SelectList(db.Areas, "id_area", "nombre", ticket.id_area);
+            ViewBag.id_area = new SelectList(db.Areas.Where(a => a.id_area == 1), "id_area", "nombre", ticket.id_area);
             ViewBag.id_producto = new SelectList(db.Productos, "id_producto", "nombre", ticket.id_producto);
             ViewBag.id_defecto = new SelectList(db.Defectos_Tipos, "id_defecto", "descripcion", ticket.id_defecto);
 
-            return View("RCCM", db.RCCM_Tickets.Include("Areas").Include("Productos").ToList());
+            return View("RCCM", db.RCCM_Tickets.Include("Areas").Include("Productos").Where(t => t.id_area == 1).ToList());
         }
 
         // ---> AQUÍ ESTÁN LAS DOS FUNCIONES QUE FALTABAN, YA BLINDADAS <---
@@ -469,43 +552,32 @@ namespace SprintRay.Controllers
         [HttpGet]
         public ActionResult ImprimirReporteRCCM(string tipoFiltro, string estatus, DateTime? fechaInicio, DateTime? fechaFin)
         {
-            var query = db.RCCM_Tickets.Include("Areas").Include("Productos").AsQueryable();
+            // FILTRAMOS DESDE EL INICIO POR ÁREA 1 (Calidad)
+            var query = db.RCCM_Tickets.Include("Areas").Include("Productos").Include("Defectos_Tipos").Where(t => t.id_area == 1).AsQueryable();
             DateTime hoy = DateTime.Today;
 
             switch (tipoFiltro)
             {
                 case "rangoFechas":
                     if (fechaInicio.HasValue && fechaFin.HasValue)
-                    {
                         query = query.Where(t => t.fecha_reporte >= fechaInicio.Value && t.fecha_reporte <= fechaFin.Value);
-                    }
                     break;
-
                 case "porEstatus":
                     if (!string.IsNullOrEmpty(estatus))
-                    {
                         query = query.Where(t => t.estatus == estatus);
-                    }
                     break;
-
                 case "estatusRango":
                     if (!string.IsNullOrEmpty(estatus) && fechaInicio.HasValue && fechaFin.HasValue)
-                    {
                         query = query.Where(t => t.estatus == estatus && t.fecha_reporte >= fechaInicio.Value && t.fecha_reporte <= fechaFin.Value);
-                    }
                     break;
-
                 case "todoElMes":
                     DateTime inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
                     query = query.Where(t => t.fecha_reporte >= inicioMes && t.fecha_reporte <= hoy);
                     break;
-
                 case "todoElMesEstatus":
                     DateTime inicioMesEst = new DateTime(hoy.Year, hoy.Month, 1);
                     if (!string.IsNullOrEmpty(estatus))
-                    {
                         query = query.Where(t => t.estatus == estatus && t.fecha_reporte >= inicioMesEst && t.fecha_reporte <= hoy);
-                    }
                     break;
             }
 
@@ -521,30 +593,29 @@ namespace SprintRay.Controllers
         }
 
         // =================================================================
-        // MÉTODO EXCLUSIVO PARA IMPRIMIR UN TICKET INDIVIDUAL (Evita Error 404)
+        // MÉTODO EXCLUSIVO PARA IMPRIMIR UN TICKET INDIVIDUAL
         // =================================================================
         [HttpGet]
         public ActionResult ImprimirTicketIndividual(int id)
         {
+            // Buscamos solo si es de Calidad
             var ticket = db.RCCM_Tickets
                            .Include("Areas")
                            .Include("Productos")
                            .Include("Defectos_Tipos")
-                           .FirstOrDefault(t => t.id_rccm == id);
+                           .FirstOrDefault(t => t.id_rccm == id && t.id_area == 1);
 
             if (ticket == null)
             {
-                return HttpNotFound("El ticket de incidencia no existe.");
+                return HttpNotFound("El ticket de incidencia no existe o no pertenece a Calidad.");
             }
 
-            // Metemos el ticket único en una lista para poder reutilizar tu vista actual
             var listaUnica = new List<RCCM_Tickets> { ticket };
 
             ViewBag.FiltroAplicado = "Individual";
             ViewBag.EstatusFiltrado = ticket.estatus;
             ViewBag.RangoTexto = $"Ticket #{ticket.id_rccm}";
 
-            // Mandamos llamar a la misma vista de reportes que ya tienes
             return View("ReporteImpresion", listaUnica);
         }
 
@@ -611,25 +682,34 @@ namespace SprintRay.Controllers
 
         // GET: Quality/GetRendimientoData
         [HttpGet]
-        public JsonResult GetRendimientoData(string filtro)
+        public JsonResult GetRendimientoData(string filtro = "diario")
         {
-            // 1. Filtrar únicamente los registros activos
-            var query = db.Produccion_Calidad.Where(p => p.activo == true).ToList(); // <--- TRUCO: Traemos a memoria primero
+            int idAreaCalidad = 1; // <-- ¡CRÍTICO! Filtrar solo Calidad
+            DateTime hoy = DateTime.Today;
+            DateTime fechaInicio;
+
+            // 1. Calculamos la fecha de corte directo para la base de datos (Optimización de Memoria)
+            if (filtro == "diario") fechaInicio = hoy.AddDays(-14); // Últimos 15 días
+            else if (filtro == "semanal") fechaInicio = hoy.AddDays(-70); // Últimas 10 semanas
+            else fechaInicio = new DateTime(hoy.Year, hoy.Month, 1).AddMonths(-11); // Últimos 12 meses
+
+            // 2. Traemos solo los registros necesarios y del Área 1
+            var queryRaw = db.Registro_Operacion_Diaria
+                             .Where(p => p.activo == true && p.id_area == idAreaCalidad && p.fecha >= fechaInicio)
+                             .ToList();
 
             object datosProcesados;
 
             switch (filtro?.ToLower())
             {
                 case "semanal":
-                    datosProcesados = query
+                    datosProcesados = queryRaw
                         .GroupBy(p => new
                         {
                             Año = p.fecha.Year,
-                            // Calculamos la semana del año de forma estándar en C#
                             Semana = System.Globalization.CultureInfo.CurrentCulture.Calendar.GetWeekOfYear(p.fecha, System.Globalization.CalendarWeekRule.FirstDay, DayOfWeek.Monday)
                         })
-                        .OrderByDescending(g => g.Key.Año).ThenByDescending(g => g.Key.Semana)
-                        .Take(10) // Últimas 10 semanas
+                        .OrderBy(g => g.Key.Año).ThenBy(g => g.Key.Semana) // Orden de antiguo a nuevo para la gráfica
                         .Select(g => new
                         {
                             Etiqueta = $"Sem {g.Key.Semana} - {g.Key.Año}",
@@ -638,20 +718,13 @@ namespace SprintRay.Controllers
                             Rendimiento = g.Sum(x => x.cantidad_producida) > 0
                                 ? Math.Round(((double)(g.Sum(x => x.cantidad_producida) - g.Sum(x => x.cantidad_defectuosa)) / g.Sum(x => x.cantidad_producida)) * 100, 1)
                                 : 0
-                        })
-                        .OrderBy(x => x.Etiqueta)
-                        .ToList();
+                        }).ToList();
                     break;
 
                 case "mensual":
-                    datosProcesados = query
-                        .GroupBy(p => new
-                        {
-                            Año = p.fecha.Year,
-                            Mes = p.fecha.Month
-                        })
-                        .OrderByDescending(g => g.Key.Año).ThenByDescending(g => g.Key.Mes)
-                        .Take(12) // Mostrar los últimos 12 meses
+                    datosProcesados = queryRaw
+                        .GroupBy(p => new { Año = p.fecha.Year, Mes = p.fecha.Month })
+                        .OrderBy(g => g.Key.Año).ThenBy(g => g.Key.Mes)
                         .Select(g => new
                         {
                             Etiqueta = new DateTime(g.Key.Año, g.Key.Mes, 1).ToString("MMM yyyy"),
@@ -660,17 +733,14 @@ namespace SprintRay.Controllers
                             Rendimiento = g.Sum(x => x.cantidad_producida) > 0
                                 ? Math.Round(((double)(g.Sum(x => x.cantidad_producida) - g.Sum(x => x.cantidad_defectuosa)) / g.Sum(x => x.cantidad_producida)) * 100, 1)
                                 : 0
-                        })
-                        .OrderBy(x => x.Etiqueta)
-                        .ToList();
+                        }).ToList();
                     break;
 
                 case "diario":
                 default:
-                    datosProcesados = query
+                    datosProcesados = queryRaw
                         .GroupBy(p => p.fecha)
-                        .OrderByDescending(g => g.Key)
-                        .Take(15) // Últimos 15 días laborados
+                        .OrderBy(g => g.Key)
                         .Select(g => new
                         {
                             Etiqueta = g.Key.ToString("dd MMM"),
@@ -679,14 +749,12 @@ namespace SprintRay.Controllers
                             Rendimiento = g.Sum(x => x.cantidad_producida) > 0
                                 ? Math.Round(((double)(g.Sum(x => x.cantidad_producida) - g.Sum(x => x.cantidad_defectuosa)) / g.Sum(x => x.cantidad_producida)) * 100, 1)
                                 : 0
-                        })
-                        .OrderBy(x => x.Etiqueta)
-                        .ToList();
+                        }).ToList();
                     break;
             }
 
             return Json(datosProcesados, JsonRequestBehavior.AllowGet);
-        }   
+        }
 
     }
 }

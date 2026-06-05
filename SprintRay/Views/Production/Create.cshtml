@@ -1,0 +1,543 @@
+﻿@model IEnumerable<SprintRay.Models.Registro_Operacion_Diaria>
+@{
+    ViewBag.Title = "Captura de Producción";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    // Recepción de datos de la gráfica semanal
+    var desgloseGeneral = ViewBag.DesgloseSemanal as List<SprintRay.Controllers.ProductionController.DesgloseDiarioDTO>;
+    var desgloseProductos = ViewBag.DesglosePorProducto as List<SprintRay.Controllers.ProductionController.DesgloseProductoDTO>;
+    var diasAgrupadosPorSemana = desgloseGeneral != null ? desgloseGeneral.GroupBy(d => d.SemanaNombre).ToList() : new List<IGrouping<string, SprintRay.Controllers.ProductionController.DesgloseDiarioDTO>>();
+    int totalDiasMes = desgloseGeneral != null ? desgloseGeneral.Count : 0;
+}
+
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+<style>
+    :root {
+        --sprint-red: #E31837;
+        --prod-color: #dc3545;
+    }
+
+    .split-container {
+        display: flex;
+        gap: 30px;
+        margin-top: 20px;
+    }
+
+    .form-section {
+        flex: 1;
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: border 0.3s;
+    }
+
+    .history-section {
+        flex: 1.5;
+        background: #f8f9fa;
+        padding: 25px;
+        border-radius: 15px;
+        border: 1px solid #eee;
+    }
+
+    .input-huge {
+        font-size: 1.5rem;
+        font-weight: 800;
+        text-align: center;
+        height: 60px !important;
+    }
+
+    /* ESTILOS DE GRÁFICAS */
+    .chart-filter-btn {
+        font-size: 0.75rem;
+        font-weight: bold;
+        padding: 4px 12px;
+        border-radius: 20px;
+        margin-right: 5px;
+        margin-bottom: 5px;
+    }
+
+        .chart-filter-btn.active {
+            background-color: var(--prod-color);
+            color: white;
+            border-color: var(--prod-color);
+        }
+
+    #iconToggle, #iconToggleMonthly {
+        transition: transform 0.3s ease;
+    }
+
+    /* ESTILOS DE TABLA */
+    .btn-table-action {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 0.9rem;
+        padding: 2px 6px;
+        transition: color 0.2s;
+    }
+
+    .btn-edit-row {
+        color: #adb5bd;
+    }
+
+        .btn-edit-row:hover {
+            color: #ffc107;
+        }
+
+    .btn-delete-row {
+        color: #adb5bd;
+    }
+
+        .btn-delete-row:hover {
+            color: var(--sprint-red);
+        }
+
+    .dataTables_wrapper .dataTables_paginate .paginate_button {
+        padding: 0;
+        margin-left: 0;
+        border: none;
+    }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+            background: none;
+            border: none;
+        }
+
+    div.dataTables_wrapper div.dataTables_info {
+        padding-top: 0.85em;
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+
+    div.dataTables_wrapper div.dataTables_filter input {
+        border-radius: 20px;
+        border: 1px solid #ced4da;
+        padding: 0.25rem 0.75rem;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="mb-3">
+        <a href="@Url.Action("Index", "Production")" class="btn btn-sm btn-outline-secondary fw-bold rounded-pill px-3">
+            <i class="fa-solid fa-arrow-left me-1"></i> Volver al Centro de Mando
+        </a>
+    </div>
+
+    @if (desgloseGeneral != null)
+    {
+        <div class="container-lg">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold m-0"><i class="fa-solid fa-chart-line text-primary me-2"></i> Desempeño Semanal</h5>
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-white text-muted border me-2">@ViewBag.RangoSemana</span>
+                    <button class="btn btn-sm btn-light border" type="button" data-bs-toggle="collapse" data-bs-target="#seccionGraficas" aria-expanded="true" aria-controls="seccionGraficas">
+                        <i class="fa-solid fa-chevron-up" id="iconToggle"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="collapse show" id="seccionGraficas">
+                <h6 id="chartTitle" class="text-muted small mb-3 mt-2">Vista: <strong>General (Todos los productos)</strong></h6>
+                <div class="mb-3">
+                    <button class="btn btn-outline-secondary chart-filter-btn active" onclick="updateChart('General', null, this)">Global</button>
+                    @foreach (var prod in desgloseProductos)
+                    {
+                        <button class="btn btn-outline-secondary chart-filter-btn" onclick="updateChart('@prod.NombreProducto', @prod.IdProducto, this)">
+                            @prod.NombreProducto
+                        </button>
+                    }
+                </div>
+
+                <div class="bg-white p-3 rounded-4 shadow-sm mb-4">
+                    <canvas id="weeklyChart" style="max-height: 180px;"></canvas>
+
+                    <div id="semanasContainer" class="d-flex w-100 pt-2" style="visibility: hidden;">
+                        @foreach (var semana in diasAgrupadosPorSemana)
+                        {
+                            double widthPercentage = ((double)semana.Count() / totalDiasMes) * 100;
+                            string widthStr = widthPercentage.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+                            <div class="d-flex flex-column border-end border-2 border-dark" style="width: @widthStr; padding-right: 2px;">
+                                <div class="text-center mb-1 fw-bold text-secondary text-uppercase" style="font-size: 0.65rem;">@semana.Key</div>
+                                <div class="d-flex h-100" style="gap: 2px;">
+                                    @foreach (var dia in semana)
+                                    {
+                                        string colorTexto = "text-secondary";
+                                        if (dia.PorcentajeReal >= 100) { colorTexto = "text-success"; }
+                                        else if (dia.PorcentajeReal > 0) { colorTexto = "text-primary"; }
+
+                                        <div class="card text-center shadow-sm @(dia.EsHoy ? "border-primary border-2" : "border-0")" style="flex: 1; min-width: 0; border-radius: 4px; background-color: #ffffff;">
+                                            <div class="card-body p-1 d-flex flex-column justify-content-center align-items-center">
+                                                <span class="text-muted fw-bold text-uppercase text-truncate w-100" style="font-size: 0.55rem;">
+                                                    @(dia.DiaNombre.Length >= 3 ? dia.DiaNombre.Substring(0, 3) : dia.DiaNombre)
+                                                </span>
+                                                <div class="my-1 fw-bold @colorTexto" style="font-size: 0.75rem;">@(Math.Round(dia.PorcentajeReal))%</div>
+                                                <span class="text-muted" style="font-size: 0.55rem;">@dia.FechaCorta</span>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container-lg mt-2 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold m-0"><i class="fa-solid fa-chart-column text-danger me-2"></i> Rendimiento Mensual Histórico</h5>
+                <button class="btn btn-sm btn-light border" type="button" data-bs-toggle="collapse" data-bs-target="#seccionGraficaMensual" aria-expanded="false" aria-controls="seccionGraficaMensual">
+                    <i class="fa-solid fa-chevron-down" id="iconToggleMonthly"></i>
+                </button>
+            </div>
+
+            <div class="collapse" id="seccionGraficaMensual">
+                <h6 id="monthlyChartSubtitle" class="text-muted small mb-3 mt-2">Vista: <strong>General (Todos los productos)</strong></h6>
+                <div class="mb-3" id="monthlyFilterButtons">
+                    <span class="text-muted small">Cargando catálogo analítico...</span>
+                </div>
+                <div class="bg-white p-3 rounded-4 shadow-sm mb-4">
+                    <canvas id="monthlyYieldChart" style="max-height: 250px;"></canvas>
+                </div>
+            </div>
+        </div>
+    }
+    <div class="split-container">
+        <div class="form-section shadow-sm" id="boxFormulario">
+            <h4 class="fw-bold mb-4" id="formTitle">
+                <i class="fa-solid fa-industry text-danger me-2"></i> Registro de Producción
+            </h4>
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show fw-bold shadow-sm" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i> @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @if (TempData["Exito"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show fw-bold shadow-sm" role="alert">
+                    <i class="fa-solid fa-circle-check me-2"></i> @TempData["Exito"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @using (Html.BeginForm("Create", "Production", FormMethod.Post, new { id = "mainForm" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id_registro" id="id_registro" value="0" />
+
+                <div class="mb-3">
+                    <label class="fw-bold small mb-1">Fecha de Ensamble</label>
+                    <input type="date" name="fecha" id="txtFecha" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="fw-bold small mb-1">Producto</label>
+                    @Html.DropDownList("id_producto", null, "-- Seleccionar --", htmlAttributes: new { @class = "form-select", id = "ddlProducto", @required = "required" })
+                </div>
+
+                <div class="mb-4 text-center">
+                    <label class="fw-bold small mb-1">Cantidad Total Fabricada</label>
+                    <input type="number" id="cantFabricada" name="cantidad_producida" class="form-control input-huge border-dark" placeholder="0" required min="1" />
+                    <small class="text-muted d-block mt-2">Piezas físicas ensambladas listas para entregar a Calidad.</small>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="button" id="btnCancelarEdicion" class="btn btn-light w-50 py-3 fw-bold rounded-3 border d-none" onclick="cancelarEdicion()">
+                        CANCELAR
+                    </button>
+                    <button type="submit" id="btnSubmitForm" class="btn btn-danger flex-grow-1 py-3 fw-bold rounded-3 shadow">
+                        <i class="fa-solid fa-save me-2"></i> GUARDAR PRODUCCIÓN
+                    </button>
+                </div>
+            }
+        </div>
+
+        <div class="history-section">
+            <h6 class="fw-bold text-secondary mb-3 small text-uppercase mt-2">
+                <i class="fa-solid fa-list-check me-2"></i> Últimos Lotes Fabricados
+            </h6>
+
+            <div class="table-responsive bg-white p-3 rounded-3 shadow-sm">
+                <table id="tablaRegistros" class="table table-sm table-hover align-middle" style="font-size: 0.85rem; width: 100%;">
+                    <thead class="table-dark text-white">
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Producto</th>
+                            <th>Área</th>
+                            <th class="text-center">Fabricados</th>
+                            <th class="text-center" style="width:90px;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null)
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr id="row-@item.id_registro">
+                                    <td>@item.fecha.ToString("yyyy-MM-dd")</td>
+                                    <td class="fw-bold">@item.Productos.nombre</td>
+                                    <td class="text-muted small">@item.Areas.nombre</td>
+                                    <td class="text-center fw-bold fs-6">@item.cantidad_producida</td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn-table-action btn-edit-row" title="Editar"
+                                                onclick="cargarEdicion(@item.id_registro, '@item.fecha.ToString("yyyy-MM-dd")', @item.id_producto, @item.cantidad_producida)">
+                                            <i class="fa-solid fa-pen"></i>
+                                        </button>
+                                        <button type="button" class="btn-table-action btn-delete-row" title="Eliminar"
+                                                onclick="eliminarLogico(@item.id_registro)">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        // --- VARIABLES GLOBALES PARA GRÁFICAS ---
+        let monthlyChartInstance = null;
+        let datosMensualesGlobal = [];
+        let datosMensualesProductos = [];
+        let etiquetasMeses = [];
+
+        $(document).ready(function() {
+            // Inicializar DataTables
+            $('#tablaRegistros').DataTable({
+                "pageLength": 8,
+                "lengthChange": false,
+                "order": [[0, "desc"]],
+                "language": { "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json" },
+                "dom": '<"d-flex justify-content-between align-items-center mb-2"f>rt<"d-flex justify-content-between align-items-center mt-2"ip>'
+            });
+
+            // Animación de Chevrones y carga asíncrona
+            $('#seccionGraficas').on('hide.bs.collapse', function () {
+                $('#iconToggle').removeClass('fa-chevron-up').addClass('fa-chevron-down');
+            }).on('show.bs.collapse', function () {
+                $('#iconToggle').removeClass('fa-chevron-down').addClass('fa-chevron-up');
+            });
+
+            $('#seccionGraficaMensual').on('hide.bs.collapse', function () {
+                $('#iconToggleMonthly').removeClass('fa-chevron-up').addClass('fa-chevron-down');
+            }).on('show.bs.collapse', function () {
+                $('#iconToggleMonthly').removeClass('fa-chevron-down').addClass('fa-chevron-up');
+                cargarEstructuraMensual();
+            });
+        });
+
+        // =====================================================================
+        // 1. CONFIGURACIÓN GRÁFICA SEMANAL (SI HAY DATOS)
+        // =====================================================================
+        @if (desgloseGeneral != null)
+        {
+            <text>
+            const datosGeneral = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(desgloseGeneral));
+            const datosProductos = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(desgloseProductos));
+
+            const etiquetasDias = datosGeneral.map((d, index, arr) => {
+                let diasMismaSemana = arr.filter(x => x.SemanaNombre === d.SemanaNombre);
+                let indiceMedio = Math.floor(diasMismaSemana.length / 2);
+                let indiceActual = diasMismaSemana.findIndex(x => x.FechaCorta === d.FechaCorta);
+                let textoSemana = (indiceActual === indiceMedio) ? d.SemanaNombre : "";
+                return [d.DiaNombre.substring(0, 3).toUpperCase(), textoSemana];
+            });
+
+            const dataGeneralValues = datosGeneral.map(d => d.Porcentaje);
+            const ctx = document.getElementById('weeklyChart').getContext('2d');
+
+            if (window.myChartInstance) { window.myChartInstance.destroy(); }
+
+            window.myChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: etiquetasDias,
+                    datasets: [{
+                        label: '% Cumplimiento',
+                        data: dataGeneralValues,
+                        // >= 100 es meta cumplida
+                        backgroundColor: dataGeneralValues.map(v => v >= 100 ? '#28a745' : '#dc3545'),
+                        borderRadius: 3,
+                        categoryPercentage: 1.0,
+                        barPercentage: 0.75
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, max: 120, ticks: { callback: value => value + "%" } },
+                        x: {
+                            ticks: {
+                                maxRotation: 0, autoSkip: false,
+                                font: { size: 10, weight: (context) => context.tick && context.tick.label[1] !== "" ? 'bold' : 'normal' }
+                            },
+                            grid: {
+                                display: true, drawOnChartArea: true,
+                                color: context => {
+                                    if (context.index > 0 && datosGeneral[context.index].SemanaNombre !== datosGeneral[context.index - 1].SemanaNombre) return 'rgba(0, 0, 0, 0.8)';
+                                    return 'rgba(0, 0, 0, 0.05)';
+                                },
+                                lineWidth: context => {
+                                    if (context.index > 0 && datosGeneral[context.index].SemanaNombre !== datosGeneral[context.index - 1].SemanaNombre) return 2;
+                                    return 1;
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'syncAlignment',
+                    afterLayout: (chart) => {
+                        let container = document.getElementById('semanasContainer');
+                        if (container) {
+                            container.style.paddingLeft = chart.chartArea.left + 'px';
+                            container.style.paddingRight = (chart.width - chart.chartArea.right) + 'px';
+                            container.style.visibility = 'visible';
+                        }
+                    }
+                }]
+            });
+
+            function updateChart(nombreVista, idProducto, btnElement) {
+                const botones = btnElement.parentElement.querySelectorAll('.chart-filter-btn');
+                botones.forEach(b => b.classList.remove('active'));
+                btnElement.classList.add('active');
+                document.getElementById('chartTitle').innerHTML = `Vista: <strong>${nombreVista}</strong>`;
+
+                let nuevosDatos = [];
+                if (nombreVista === 'General') { nuevosDatos = datosGeneral.map(d => d.Porcentaje); }
+                else {
+                    const prodInfo = datosProductos.find(p => p.IdProducto === idProducto);
+                    if (prodInfo) { nuevosDatos = prodInfo.DatosDias; }
+                }
+
+                window.myChartInstance.data.datasets[0].data = nuevosDatos;
+                window.myChartInstance.data.datasets[0].backgroundColor = nuevosDatos.map(v => v >= 100 ? '#28a745' : '#dc3545');
+                window.myChartInstance.update();
+            }
+            </text>
+        }
+
+        // =====================================================================
+        // 2. CONFIGURACIÓN GRÁFICA DE BARRAS MENSUAL (AJAX)
+        // =====================================================================
+        function cargarEstructuraMensual() {
+            if (monthlyChartInstance !== null) return;
+
+            $.ajax({
+                url: '@Url.Action("GetCumplimientoMensualDetallado", "Production")', // <--- API DE PRODUCCIÓN
+                type: 'GET',
+                dataType: 'json',
+                success: function (res) {
+                    datosMensualesGlobal = res.General.map(d => d.Porcentaje);
+                    etiquetasMeses = res.General.map(d => d.MesNombre);
+                    datosMensualesProductos = res.PorProducto;
+
+                    let htmlBotones = `<button class="btn btn-outline-secondary chart-filter-btn active monthly-btn" onclick="updateMonthlyChart('General', null, this)">Global</button>`;
+                    datosMensualesProductos.forEach(p => {
+                        htmlBotones += `<button class="btn btn-outline-secondary chart-filter-btn monthly-btn" onclick="updateMonthlyChart('${p.NombreProducto}', ${p.IdProducto}, this)">${p.NombreProducto}</button>`;
+                    });
+                    $('#monthlyFilterButtons').html(htmlBotones);
+
+                    const ctxMonthly = document.getElementById('monthlyYieldChart').getContext('2d');
+                    monthlyChartInstance = new Chart(ctxMonthly, {
+                        type: 'bar',
+                        data: {
+                            labels: etiquetasMeses,
+                            datasets: [{
+                                label: '% Cumplimiento',
+                                data: datosMensualesGlobal,
+                                backgroundColor: datosMensualesGlobal.map(v => v >= 100 ? '#28a745' : '#dc3545'),
+                                borderRadius: 8
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: { beginAtZero: true, max: 120, ticks: { callback: value => value + "%" } },
+                                x: { grid: { display: false } }
+                            }
+                        }
+                    });
+                },
+                error: function (err) {
+                    console.error("Error crítico: ", err);
+                    $('#monthlyFilterButtons').html('<span class="text-danger small">Error al conectar con el servidor.</span>');
+                }
+            });
+        }
+
+        function updateMonthlyChart(nombreVista, idProducto, btnElement) {
+            document.querySelectorAll('.monthly-btn').forEach(b => b.classList.remove('active'));
+            btnElement.classList.add('active');
+            document.getElementById('monthlyChartSubtitle').innerHTML = `Vista: <strong>${nombreVista}</strong>`;
+
+            let nuevosDatos = [];
+            if (nombreVista === 'General') { nuevosDatos = datosMensualesGlobal; }
+            else {
+                const prodInfo = datosMensualesProductos.find(p => p.IdProducto === idProducto);
+                if(prodInfo) nuevosDatos = prodInfo.DatosMeses;
+            }
+
+            monthlyChartInstance.data.datasets[0].data = nuevosDatos;
+            monthlyChartInstance.data.datasets[0].backgroundColor = nuevosDatos.map(v => v >= 100 ? '#28a745' : '#dc3545');
+            monthlyChartInstance.update();
+        }
+
+        // =====================================================================
+        // 3. ACCIONES CRUD DE LA TABLA
+        // =====================================================================
+        function cargarEdicion(id, fecha, idProducto, fabricado) {
+            $("#id_registro").val(id);
+            $("#txtFecha").val(fecha);
+            $("#ddlProducto").val(idProducto);
+            $("#cantFabricada").val(fabricado);
+
+            $("#formTitle").html(`<i class="fa-solid fa-pen text-warning me-2"></i> Editar Registro (#${id})`);
+            $("#boxFormulario").css("border", "2px solid #ffc107");
+            $("#btnSubmitForm").removeClass("btn-danger").addClass("btn-warning text-dark").html('<i class="fa-solid fa-rotate me-2"></i> ACTUALIZAR REGISTRO');
+            $("#btnCancelarEdicion").removeClass("d-none");
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelarEdicion() {
+            $("#id_registro").val("0");
+            $("#mainForm")[0].reset();
+
+            $("#formTitle").html('<i class="fa-solid fa-industry text-danger me-2"></i> Registro de Producción');
+            $("#boxFormulario").css("border", "none");
+            $("#btnSubmitForm").removeClass("btn-warning text-dark").addClass("btn-danger").html('<i class="fa-solid fa-save me-2"></i> GUARDAR PRODUCCIÓN');
+            $("#btnCancelarEdicion").addClass("d-none");
+        }
+
+        function eliminarLogico(id) {
+            if (confirm("¿Estás seguro de quitar este registro de producción de la lista?")) {
+                $.post('@Url.Action("EliminarProduccionLogico", "Production")', { id: id }, function (res) {
+                    if (res.success) {
+                        $("#row-" + id).fadeOut("slow", function() { location.reload(); });
+                    } else { alert("Error al eliminar: " + res.message); }
+                }).fail(function() { alert("Error crítico de comunicación con el servidor."); });
+            }
+        }
+    </script>
+}

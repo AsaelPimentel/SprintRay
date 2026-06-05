@@ -47,11 +47,14 @@ namespace SprintRay.Controllers
         [HttpGet]
         public ActionResult CerrarSesion()
         {
-            // 1. Limpiamos todas las variables de Session (si guardaste el ID o Nombre del usuario ahí)
+            // 1. Vaciamos la variable específica
+            Session["User"] = null;
+
+            // 2. Limpiamos y destruimos la sesión completa en el servidor
             Session.Clear();
             Session.Abandon();
 
-            // 3. Redirigimos a la pantalla de Login (Acción 'Index' del controlador 'Access')
+            // 3. Redirigimos al Login
             return RedirectToAction("Index", "Access");
         }
     }

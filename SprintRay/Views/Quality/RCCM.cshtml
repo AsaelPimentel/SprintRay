@@ -326,7 +326,13 @@
                         <h6 class="fw-bold mb-3">Paso 1: Detalles del Problema</h6>
                         <div class="mb-3">
                             <label class="form-label small fw-bold">Área Proviene</label>
-                            @Html.DropDownList("id_area", (SelectList)ViewBag.id_area, "Seleccione Área", new { @class = "form-select", id = "id_area", required = "required" })
+                            @Html.DropDownList("id_area", (SelectList)ViewBag.id_area, null, new
+                            {
+                                @class = "form-select fw-bold text-secondary",
+                                id = "id_area",
+                                @readonly = "readonly",
+                                style = "pointer-events: none; background-color: #e9ecef;"
+                            })
                         </div>
                         <div class="mb-3">
                             <label class="form-label small fw-bold">Producto (Opcional)</label>
@@ -391,6 +397,10 @@
             $('#formTicket')[0].reset();
             $('#id_rccm').val("0");
             $('#id_defecto').val("");
+
+            // FORZAMOS A QUE SIEMPRE SE QUEDE EN CALIDAD (Área 1)
+            $('#id_area').val("1");
+
             $('#modalTitle').text("Reporte de Incidencia RCCM");
             nextStep(1);
             $('#modalWizard').modal('show');

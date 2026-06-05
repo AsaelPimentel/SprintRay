@@ -2,19 +2,15 @@
 @{
     DateTime inicio = ViewBag.FechaInicio;
     var productos = (List<SprintRay.Models.Productos>)ViewBag.Productos;
+    ViewBag.Title = "Metas Diarias - Quality (Solo Lectura)";
 }
 
 <style>
     .grid-cell {
-        cursor: pointer;
-        transition: background 0.2s;
+        /* Se quitó el cursor: pointer y el efecto hover porque ya no es clickeable */
         height: 60px;
         vertical-align: middle !important;
     }
-
-        .grid-cell:hover {
-            background-color: #f8f9fa;
-        }
 
     .meta-value {
         font-weight: 800;
@@ -22,9 +18,10 @@
         font-size: 1.1rem;
     }
 
-    .add-icon {
+    .empty-icon {
         color: #dee2e6;
-        font-size: 0.8rem;
+        font-weight: bold;
+        font-size: 1rem;
     }
 
     .day-header {
@@ -43,12 +40,19 @@
         </a>
     </div>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="fa-solid fa-calendar-days text-success me-2"></i> Planeación Semanal</h2>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2><i class="fa-solid fa-calendar-days text-primary me-2"></i> Planeación Semanal</h2>
         <div class="btn-group">
             <a href="@Url.Action("MetasDiarias", new { fechaInicio = inicio.AddDays(-7) })" class="btn btn-outline-secondary"><i class="fa-solid fa-chevron-left"></i></a>
             <button class="btn btn-outline-primary fw-bold">Semana del @inicio.ToString("dd MMM") al @inicio.AddDays(6).ToString("dd MMM")</button>
             <a href="@Url.Action("MetasDiarias", new { fechaInicio = inicio.AddDays(7) })" class="btn btn-outline-secondary"><i class="fa-solid fa-chevron-right"></i></a>
+        </div>
+    </div>
+
+    <div class="alert alert-info border-0 shadow-sm mb-4 d-flex align-items-center">
+        <i class="fa-solid fa-circle-info fs-4 me-3"></i>
+        <div>
+            <strong>Modo de Solo Lectura:</strong> Las metas diarias de producción son asignadas y gestionadas exclusivamente por el módulo de <strong>Producción</strong>.
         </div>
     </div>
 
@@ -77,15 +81,16 @@
                             var fechaCell = inicio.AddDays(i);
                             var meta = Model.FirstOrDefault(m => m.id_producto == p.id_producto && m.fecha.Date == fechaCell.Date);
 
-                            <td class="text-center grid-cell"
-                                onclick="abrirModal('@fechaCell.ToShortDateString()', '@p.id_producto', '@p.nombre', '@(meta?.cantidad_meta ?? 0)')">
+                            /* Se eliminó el evento onclick="abrirModal(...)" */
+                            <td class="text-center grid-cell">
                                 @if (meta != null)
                                 {
                                     <span class="meta-value">@meta.cantidad_meta</span>
                                 }
                                 else
                                 {
-                                    <i class="fa-solid fa-plus add-icon"></i>
+                                    /* Se cambió el ícono de "+" por un guion "-" indicando que está vacío */
+                                    <span class="empty-icon">-</span>
                                 }
                             </td>
                         }
@@ -95,70 +100,3 @@
         </table>
     </div>
 </div>
-
-<div class="modal fade" id="modalMeta" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-success text-white">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-bullseye me-2"></i> Ajustar Meta</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body p-4">
-                <div id="alertaExiste" class="alert alert-warning d-none mb-3">
-                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
-                    Este producto ya tiene una meta. <strong>¿Deseas editarla?</strong>
-                </div>
-
-                <p class="text-muted mb-1 small text-uppercase fw-bold">Producto</p>
-                <h4 id="modalProductoNombre" class="fw-bold mb-4"></h4>
-
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Cantidad Meta (Piezas)</label>
-                    <input type="number" id="inputCantidad" class="form-control form-control-lg text-center fw-bold" placeholder="0">
-                </div>
-
-                <input type="hidden" id="hiddenFecha">
-                <input type="hidden" id="hiddenIdProducto">
-            </div>
-            <div class="modal-footer border-0">
-                <button type="button" class="btn btn-light fw-bold" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" id="btnGuardar" onclick="guardarData()" class="btn btn-success px-4 fw-bold">Guardar Meta</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-    function abrirModal(fecha, idProd, nombre, metaActual) {
-        $("#modalProductoNombre").text(nombre);
-        $("#hiddenFecha").val(fecha);
-        $("#hiddenIdProducto").val(idProd);
-        $("#inputCantidad").val(metaActual > 0 ? metaActual : "");
-        $("#alertaExiste").addClass("d-none");
-        $("#btnGuardar").removeClass("btn-warning").addClass("btn-success").text("Guardar Meta");
-
-        if (metaActual > 0) {
-            $("#alertaExiste").removeClass("d-none");
-            $("#btnGuardar").removeClass("btn-success").addClass("btn-warning").text("Actualizar Meta");
-        }
-
-        var myModal = new bootstrap.Modal(document.getElementById('modalMeta'));
-        myModal.show();
-    }
-
-    function guardarData() {
-        var payload = {
-            fecha: $("#hiddenFecha").val(),
-            id_producto: $("#hiddenIdProducto").val(),
-            cantidad: $("#inputCantidad").val()
-        };
-
-        $.post('@Url.Action("GuardarMeta", "Quality")', payload, function(res) {
-            if (res.success) {
-                location.reload();
-            } else {
-                alert(res.message);
-            }
-        });
-    }
-</script>

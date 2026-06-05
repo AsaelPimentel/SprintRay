@@ -14,22 +14,26 @@ namespace SprintRay.Filters
         {
             var oUser = (Usuarios)HttpContext.Current.Session["User"];
 
-            // Si el usuario no está autenticado, redirigirlo al login
             if (oUser == null)
             {
                 if (!(filterContext.Controller is AccessController))
                 {
-                    filterContext.HttpContext.Response.Redirect("~/Access/Index");
+                    filterContext.Result = new RedirectResult("~/Access/Index");
                     return;
                 }
             }
             else
             {
-                // Si ya está autenticado y quiere entrar a AccessController, redirigirlo al Home
+                // Si ya está autenticado y quiere entrar a AccessController...
                 if (filterContext.Controller is AccessController)
                 {
-                    filterContext.HttpContext.Response.Redirect("~/Home/Index");
-                    return;
+                    // EXCEPCIÓN: Si la acción que está solicitando es "CerrarSesion", ¡déjalo pasar!
+                    string accion = filterContext.ActionDescriptor.ActionName;
+                    if (accion != "CerrarSesion")
+                    {
+                        filterContext.Result = new RedirectResult("~/Home/Index");
+                        return;
+                    }
                 }
             }
 

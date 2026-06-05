@@ -22,6 +22,7 @@
 }
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
 <style>
     :root {
         --sprint-red: #E31837;
@@ -30,7 +31,8 @@
         --quality-color: #007bff;
         --delivery-color: #ffc107;
         --inventory-color: #17a2b8;
-        --productivity-color: #6610f2;
+        --productivity-color: #E31837; /* Cambiado al rojo de Producción */
+        --scb-color: #fd7e14; /* Color naranja para SCB/Embarque */
     }
 
     body {
@@ -56,15 +58,15 @@
         background: var(--sprint-black);
         color: white;
         padding: 10px 20px;
-        border-radius: 12px; /* Bordes redondeados parejos */
+        border-radius: 12px;
         box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-        display: inline-block; /* Para que el ancho se ajuste al contenido */
+        display: inline-block;
         text-align: center;
-        margin-bottom: 20px; /* Espacio respecto al logo de abajo */
+        margin-bottom: 20px;
     }
 
     .main-grid {
-        margin-top: 30px; /* Reducimos el margen superior ya que el cuadro ya no flota */
+        margin-top: 30px;
     }
 
     .op-card {
@@ -124,9 +126,12 @@
         border-bottom: 8px solid var(--productivity-color);
         color: var(--productivity-color);
     }
+
+    .card-scb {
+        border-bottom: 8px solid var(--scb-color);
+        color: var(--scb-color);
+    }
 </style>
-
-
 
 <div class="container main-grid py-5">
     <div class="text-center mb-5">
@@ -150,7 +155,7 @@
         </h2>
     </div>
 
-    <div class="row g-4 row-cols-1 row-cols-md-3 row-cols-lg-5 justify-content-center">
+    <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-3 justify-content-center">
 
         <div class="col">
             <a href="@Url.Action("EHS", "Safety")" class="text-decoration-none">
@@ -197,11 +202,22 @@
         </div>
 
         <div class="col">
-            <a href="#" class="text-decoration-none">
+            <a href="@Url.Action("Index", "Production")" class="text-decoration-none">
                 <div class="op-card card-productivity">
                     <div class="icon-box"><i class="fa-solid fa-p"></i></div>
                     <p class="card-label">
                         <span class="link-char">P</span><span class="link-char">R</span><span class="link-char">O</span><span class="link-char">D</span><span class="link-char">U</span><span class="link-char">C</span><span class="link-char">T</span><span class="link-char">I</span><span class="link-char">V</span><span class="link-char">I</span><span class="link-char">T</span><span class="link-char">Y</span>
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a href="#" class="text-decoration-none">
+                <div class="op-card card-scb">
+                    <div class="icon-box"><i class="fa-solid fa-ship"></i></div>
+                    <p class="card-label">
+                        <span class="link-char">S</span><span class="link-char">C</span><span class="link-char">B</span>
                     </p>
                 </div>
             </a>

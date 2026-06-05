@@ -1,8 +1,8 @@
-﻿@{
+﻿@model List<SprintRay.Models.DashboardQualityViewModel>
+@{
     ViewBag.Title = "Dashboard de Calidad";
-    Layout = "~/Views/Shared/_Layout.cshtml"; // Usa tu layout personalizado
+    Layout = "~/Views/Shared/_Layout.cshtml";
 
-    // 👇 NUEVO: Lógica añadida para calcular días hábiles idéntica a la del Home
     DateTime hoy = DateTime.Now;
     int totalDiasMes = DateTime.DaysInMonth(hoy.Year, hoy.Month);
     int totalDiasHabiles = 0;
@@ -27,40 +27,37 @@
         --q-blue: #007bff;
         --card-bg: #ffffff;
         --sprint-black: #12161f;
-        --sprint-red: #E31837; /* Añadido color rojo para el hover */
+        --sprint-red: #E31837;
     }
 
-    /* 👇 NUEVO: Estilos copiados del Home para mantener el mismo formato exacto */
     .link-char {
         text-decoration: none;
         color: inherit;
         display: inline-block;
         transition: transform 0.2s, color 0.2s;
     }
-
     .link-char:hover {
         color: var(--sprint-red);
         transform: scale(1.2);
     }
-
     .date-counter-box {
         background: var(--sprint-black);
         color: white;
-        padding: 8px 16px; /* Ajustado ligeramente para cabecera de módulo */
+        padding: 10px 16px;
         border-radius: 12px;
         box-shadow: 0 4px 10px rgba(0,0,0,0.1);
         text-align: center;
         line-height: 1.4;
+        width: 100%;
     }
 
-    /* Contenedor de KPIs */
+    /* Estructura de Tarjetas KPI */
     .kpi-container {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
         gap: 20px;
         margin-bottom: 40px;
     }
-
     .kpi-card {
         background: var(--card-bg);
         border-radius: 15px;
@@ -69,102 +66,230 @@
         border-left: 5px solid var(--q-blue);
         position: relative;
     }
-
-    .kpi-label { font-weight: 700; color: #6c757d; font-size: 0.8rem; text-transform: uppercase; }
+    .kpi-label { font-weight: 700; color: #6c757d; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
     .kpi-value { font-size: 2.2rem; font-weight: 800; color: var(--sprint-black); }
-
-    /* Colores dinámicos para el Yield */
     .text-yield { color: @(ViewBag.Yield >= 98 ? "#28a745" : (ViewBag.Yield >= 90 ? "#ffc107" : "#dc3545")); }
 
-    /* Botones de Navegación Estilo Card */
     .menu-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
         gap: 20px;
     }
-
     .menu-item {
         background: white;
         border-radius: 15px;
-        padding: 30px;
+        padding: 20px;
         text-align: center;
         text-decoration: none;
         color: var(--sprint-black);
         transition: all 0.3s ease;
         border: 1px solid #eee;
     }
-
     .menu-item:hover {
         transform: translateY(-5px);
         box-shadow: 0 10px 20px rgba(0,0,0,0.1);
         border-color: var(--q-blue);
         color: var(--q-blue);
     }
+    .menu-item i { font-size: 2rem; margin-bottom: 12px; display: block; }
 
-    .menu-item i { font-size: 2.5rem; margin-bottom: 15px; display: block; }
+    /* ======================================================= */
+    /* DISEÑO ARQUITECTÓNICO DE LA "Q" - CENTRADO PERFECTO     */
+    /* ======================================================= */
+    .letra-q-grid {
+        display: grid;
+        grid-template-columns: repeat(10, 27px); /* Ligeramente más pequeño para asegurar que quepa */
+        grid-template-rows: repeat(10, 27px);
+        gap: 5px;
+        justify-content: center;
+        align-content: center;
+        margin: 1rem auto;
+        padding: 5px; /* Evita que las sombras se corten */
+    }
+
+    .dia-caja {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        color: white;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+        z-index: 1;
+    }
+
+    .dia-caja:hover {
+        transform: scale(1.2);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        cursor: pointer;
+        z-index: 10;
+    }
+
+    .dia-verde { background-color: #28a745; border: 1px solid #228e3b; }
+    .dia-rojo { background-color: #dc3545; border: 1px solid #bd2130; }
+    .dia-gris { background-color: #f1f3f5; color: #adb5bd; border: 1px solid #dee2e6; box-shadow: none; }
+
+    /* Posiciones del Anillo */
+    .dia-pos-1  { grid-area: 1 / 3; }
+    .dia-pos-2  { grid-area: 1 / 4; }
+    .dia-pos-3  { grid-area: 1 / 5; }
+    .dia-pos-4  { grid-area: 2 / 6; }
+    .dia-pos-5  { grid-area: 3 / 7; }
+    .dia-pos-6  { grid-area: 4 / 7; }
+    .dia-pos-7  { grid-area: 5 / 7; }
+    .dia-pos-8  { grid-area: 6 / 7; }
+    .dia-pos-9  { grid-area: 7 / 6; }
+    .dia-pos-10 { grid-area: 7 / 5; }
+    .dia-pos-11 { grid-area: 7 / 4; }
+    .dia-pos-12 { grid-area: 7 / 3; }
+    .dia-pos-13 { grid-area: 6 / 2; }
+    .dia-pos-14 { grid-area: 5 / 1; }
+    .dia-pos-15 { grid-area: 4 / 1; }
+    .dia-pos-16 { grid-area: 3 / 1; }
+    .dia-pos-17 { grid-area: 2 / 2; }
+
+    /* Posiciones del Rabo (Unidas por margen negativo) */
+    .dia-pos-18 { grid-area: 5 / 5; }
+    .dia-pos-19 { grid-area: 6 / 6; }
+    .dia-pos-20 { grid-area: 7 / 7; margin-top: -3px; margin-left: -3px; }
+    .dia-pos-21 { grid-area: 8 / 8; margin-top: -3px; margin-left: -3px; }
+    .dia-pos-22 { grid-area: 9 / 9; margin-top: -3px; margin-left: -3px; }
+    .dia-pos-23 { grid-area: 10 / 10; margin-top: -3px; margin-left: -3px; }
+    .dia-pos-24 { display: none; }
+
+    .d-none { display: none !important; }
 </style>
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
-        <h2><i class="fa-solid fa-q text-primary me-2"></i> Quality: Centro de Mando</h2>
+<div class="container-fluid px-4 px-lg-5 mt-4">
 
-        <div class="date-counter-box">
-            <div class="small text-uppercase fw-bold text-muted" style="font-size: 0.7rem; letter-spacing: 0.5px;">
-                <a href="#" class="link-char">@hoy.ToString("dddd, dd MMMM yyyy")</a>
+    <div class="row">
+
+        <!-- COLUMNA IZQUIERDA (Más ancha: col-xl-5) -->
+        <div class="col-lg-5 col-xl-5 mb-4">
+
+            <div class="mb-4 text-center text-lg-start border-bottom pb-3">
+                <h2 class="mb-3"><i class="fa-solid fa-q text-primary me-2"></i> Quality: Centro de Mando</h2>
+
+                <div class="date-counter-box">
+                    <div class="small text-uppercase fw-bold text-muted mb-1" style="font-size: 0.7rem; letter-spacing: 0.5px;">
+                        <a href="#" class="link-char">@hoy.ToString("dddd, dd MMMM yyyy")</a>
+                    </div>
+                    <div class="fw-bold" style="font-size: 1.1rem;">
+                        <a href="#" class="link-char">D</a><a href="#" class="link-char">í</a><a href="#" class="link-char">a</a>
+                        <a href="#" class="link-char text-primary">@diaHabilActual</a>
+                        <a href="#" class="link-char">d</a><a href="#" class="link-char">e</a>
+                        <a href="#" class="link-char text-primary">@totalDiasHabiles</a>
+                    </div>
+                </div>
             </div>
-            <div class="fw-bold" style="font-size: 0.95rem;">
-                <a href="#" class="link-char">D</a><a href="#" class="link-char">í</a><a href="#" class="link-char">a</a>
-                <a href="#" class="link-char">@diaHabilActual</a>
-                <a href="#" class="link-char">d</a><a href="#" class="link-char">e</a>
-                <a href="#" class="link-char">@totalDiasHabiles</a>
+
+            <!-- TARJETA DEL CARRUSEL -->
+            <div class="kpi-card w-100" style="border-left-color: var(--sprint-black); padding: 25px 15px 15px 15px;">
+                <div class="kpi-label mb-3 text-center">Calendario de Desempeño: @hoy.ToString("MMMM yyyy")</div>
+
+                <div id="carruselProductosQ" class="carousel slide" data-bs-interval="false" data-interval="false">
+
+                    <!-- padding horizontal (px-4) para que la Q no toque las flechas -->
+                    <div class="carousel-inner px-4 pb-2">
+                        @if (Model != null && Model.Count > 0)
+                        {
+                            for (int i = 0; i < Model.Count; i++)
+                            {
+                                var producto = Model[i];
+                                var activeClass = i == 0 ? "active" : "";
+
+                                <div class="carousel-item @activeClass">
+                                    <h4 class="text-center fw-bold mb-3" style="font-size: 1.1rem; color: var(--sprint-black);">
+                                        Producto: @producto.NombreProducto
+                                    </h4>
+
+                                    <div class="letra-q-grid">
+                                        @for (int j = 0; j < producto.DiasHabiles.Count; j++)
+                                        {
+                                            var dia = producto.DiasHabiles[j];
+                                            var claseColor = dia.EstadoColor == "verde" ? "dia-verde" : (dia.EstadoColor == "rojo" ? "dia-rojo" : "dia-gris");
+                                            var posClass = j < 24 ? $"dia-pos-{j + 1}" : "d-none";
+
+                                            <div class="dia-caja @claseColor @posClass" title="Día @dia.Dia: @dia.Fecha.ToString("dd/MMM/yyyy")">
+                                                @dia.Dia
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <!-- Flechas de navegación clásicas de Bootstrap (fuera del contenedor de la Q) -->
+                    <button class="carousel-control-prev" type="button" data-bs-target="#carruselProductosQ" data-bs-slide="prev" style="filter: invert(100%); width: 40px; left: 0;">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Anterior</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#carruselProductosQ" data-bs-slide="next" style="filter: invert(100%); width: 40px; right: 0;">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Siguiente</span>
+                    </button>
+
+                </div>
             </div>
         </div>
-    </div>
 
-    <div class="kpi-container">
-        <div class="kpi-card" style="border-left-color: #007bff;">
-            <div class="kpi-label">Cumplimiento de Meta</div>
-            <div class="kpi-value">@ViewBag.Cumplimiento.ToString("0")%</div>
-            <div class="progress mt-2" style="height: 8px;">
-                <div class="progress-bar" style="width: @ViewBag.Cumplimiento%"></div>
+        <!-- COLUMNA DERECHA (KPIs) -->
+        <div class="col-lg-7 col-xl-7">
+
+            <div class="kpi-container">
+                <div class="kpi-card" style="border-left-color: #007bff;">
+                    <div class="kpi-label">Cumplimiento de Meta</div>
+                    <div class="kpi-value">@ViewBag.Cumplimiento.ToString("0")%</div>
+                    <div class="progress mt-2" style="height: 8px;">
+                        <div class="progress-bar" style="width: @ViewBag.Cumplimiento%"></div>
+                    </div>
+                    <small class="text-muted">@ViewBag.TotalProducido de @ViewBag.MetaTotal pz</small>
+                </div>
+
+                <div class="kpi-card" style="border-left-color: #28a745;">
+                    <div class="kpi-label">Yield del Día (FPY)</div>
+                    <div class="kpi-value text-yield">@ViewBag.Yield.ToString("0.0")%</div>
+                    <small class="text-muted">@ViewBag.TotalDefectos piezas defectuosas hoy</small>
+                </div>
+
+                <div class="kpi-card" style="border-left-color: #dc3545;">
+                    <div class="kpi-label">Tickets RCCM en Riesgo</div>
+                    <div class="kpi-value text-danger">@ViewBag.TicketsRiesgo</div>
+                    <small class="text-muted">Abiertos o vencidos</small>
+                </div>
             </div>
-            <small class="text-muted">@ViewBag.TotalProducido de @ViewBag.MetaTotal pz</small>
-        </div>
 
-        <div class="kpi-card" style="border-left-color: #28a745;">
-            <div class="kpi-label">Yield del Día (FPY)</div>
-            <div class="kpi-value text-yield">@ViewBag.Yield.ToString("0.0")%</div>
-            <small class="text-muted">@ViewBag.TotalDefectos piezas defectuosas hoy</small>
-        </div>
+            <div class="d-flex align-items-center mb-3 mt-2">
+                <h5 class="fw-bold text-secondary mb-0">GESTIÓN OPERATIVA</h5>
+                <hr class="flex-grow-1 ms-3">
+            </div>
 
-        <div class="kpi-card" style="border-left-color: #dc3545;">
-            <div class="kpi-label">Tickets RCCM en Riesgo</div>
-            <div class="kpi-value text-danger">@ViewBag.TicketsRiesgo</div>
-            <small class="text-muted">Abiertos o vencidos</small>
-        </div>
-    </div>
+            <div class="menu-grid">
+                <a href="@Url.Action("Create", "Quality")" class="menu-item">
+                    <i class="fa-solid fa-clipboard-check text-primary"></i>
+                    <strong>Capturar Producción</strong>
+                </a>
+                <a href="@Url.Action("MetasDiarias", "Quality")" class="menu-item">
+                    <i class="fa-solid fa-bullseye text-success"></i>
+                    <strong>Fijar Metas</strong>
+                </a>
+                <a href="@Url.Action("Rendimiento", "Quality")" class="menu-item">
+                    <i class="fa-solid fa-chart-line text-danger"></i>
+                    <strong>Gráficas de Rendimiento</strong>
+                </a>
+                <a href="@Url.Action("RCCM", "Quality")" class="menu-item">
+                    <i class="fa-solid fa-screwdriver-wrench text-warning"></i>
+                    <strong>Gestión RCCM</strong>
+                </a>
+                <a href="@Url.Action("CatalogoDefectos", "Quality")" class="menu-item">
+                    <i class="fa-solid fa-tags text-secondary"></i>
+                    <strong>Tipos de Defectos</strong>
+                </a>
+            </div>
 
-    <h5 class="mb-3 fw-bold text-secondary">GESTIÓN OPERATIVA</h5>
-    <div class="menu-grid">
-        <a href="@Url.Action("Create", "Quality")" class="menu-item">
-            <i class="fa-solid fa-clipboard-check text-primary"></i>
-            <strong>Capturar Producción</strong>
-        </a>
-        <a href="@Url.Action("MetasDiarias", "Quality")" class="menu-item">
-            <i class="fa-solid fa-bullseye text-success"></i>
-            <strong>Fijar Metas</strong>
-        </a>
-        <a href="@Url.Action("Rendimiento", "Quality")" class="menu-item">
-            <i class="fa-solid fa-chart-line text-danger"></i>
-            <strong>Gráficas de Rendimiento</strong>
-        </a>
-        <a href="@Url.Action("RCCM", "Quality")" class="menu-item">
-            <i class="fa-solid fa-screwdriver-wrench text-warning"></i>
-            <strong>Gestión RCCM</strong>
-        </a>
-        <a href="@Url.Action("CatalogoDefectos", "Quality")" class="menu-item">
-            <i class="fa-solid fa-tags text-secondary"></i>
-            <strong>Tipos de Defectos</strong>
-        </a>
+        </div>
     </div>
 </div>

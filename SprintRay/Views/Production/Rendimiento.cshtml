@@ -1,0 +1,256 @@
+﻿@{
+    ViewBag.Title = "Gráficas de Rendimiento";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* Estilos para embellecer los botones de filtro */
+    .filter-btn {
+        font-weight: bold;
+        border-radius: 20px;
+        padding: 5px 20px;
+        transition: all 0.3s;
+    }
+
+        .filter-btn.active {
+            background-color: #E31837 !important;
+            color: white !important;
+            border-color: #E31837 !important;
+            box-shadow: 0 4px 10px rgba(227, 24, 55, 0.4);
+        }
+
+    .card-dashboard {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+
+    .card-title-icon {
+        background: rgba(227, 24, 55, 0.1);
+        color: #E31837;
+        padding: 10px;
+        border-radius: 10px;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        width: 40px;
+        height: 40px;
+    }
+</style>
+
+<div class="container-fluid mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a href="@Url.Action("Index", "Production")" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-2">
+                <i class="fa-solid fa-arrow-left me-1"></i> Volver al Centro de Mando
+            </a>
+            <h2 class="fw-bold m-0"><i class="fa-solid fa-chart-pie text-danger me-2"></i> Análisis de Rendimiento</h2>
+        </div>
+
+        <div class="btn-group shadow-sm bg-white rounded-pill p-1" role="group">
+            <button type="button" class="btn btn-light filter-btn active" onclick="cargarDatos('diario', this)">Diario</button>
+            <button type="button" class="btn btn-light filter-btn" onclick="cargarDatos('semanal', this)">Semanal</button>
+            <button type="button" class="btn btn-light filter-btn" onclick="cargarDatos('mensual', this)">Mensual</button>
+        </div>
+    </div>
+
+    <div class="card card-dashboard p-4 mb-4">
+        <div class="d-flex align-items-center mb-3">
+            <div class="card-title-icon me-3"><i class="fa-solid fa-bullseye fs-5"></i></div>
+            <h5 class="fw-bold m-0">Producción Real vs Meta Fijada</h5>
+        </div>
+        <div style="height: 350px;">
+            <canvas id="chartProduccion"></canvas>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card card-dashboard p-4 h-100">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="card-title-icon me-3"><i class="fa-solid fa-percent fs-5"></i></div>
+                    <h5 class="fw-bold m-0">% de Cumplimiento</h5>
+                </div>
+                <div style="height: 250px;">
+                    <canvas id="chartCumplimiento"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card card-dashboard p-4 h-100">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="card-title-icon me-3 text-warning" style="background: rgba(255, 193, 7, 0.1);"><i class="fa-solid fa-triangle-exclamation fs-5"></i></div>
+                    <h5 class="fw-bold m-0">Tendencia de Defectos</h5>
+                </div>
+                <div style="height: 250px;">
+                    <canvas id="chartDefectos"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Variables globales para las instancias de las gráficas
+        let chartProdInstance = null;
+        let chartCumpInstance = null;
+        let chartDefInstance = null;
+
+        // Cargar por defecto la vista "Diaria" al entrar a la página
+        document.addEventListener("DOMContentLoaded", function () {
+            cargarDatos('diario', document.querySelector('.filter-btn.active'));
+        });
+
+        // Función principal que hace la petición AJAX y dibuja las gráficas
+        function cargarDatos(filtro, botonElement) {
+            // Actualizar diseño de botones
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active', 'btn-danger'));
+            botonElement.classList.add('active');
+
+            // Mostrar estado de carga opcional (UX)
+            let url = '@Url.Action("ObtenerDatosRendimiento", "Production")?filtro=' + filtro;
+
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    dibujarGraficas(data);
+                })
+                .catch(error => console.error("Error cargando los datos de rendimiento:", error));
+        }
+
+        function dibujarGraficas(data) {
+            // Destruir gráficas previas si existen (Evita bugs de superposición al pasar el mouse)
+            if (chartProdInstance) chartProdInstance.destroy();
+            if (chartCumpInstance) chartCumpInstance.destroy();
+            if (chartDefInstance) chartDefInstance.destroy();
+
+            // Configuración general para todas las gráficas
+            Chart.defaults.font.family = "'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+            Chart.defaults.color = '#6c757d';
+
+            // 1. GRÁFICA: META VS PRODUCCIÓN REAL (Barras)
+            const ctxProd = document.getElementById('chartProduccion').getContext('2d');
+
+            // Crear gradiente para la barra de Real (SprintRay Red)
+            let gradientRed = ctxProd.createLinearGradient(0, 0, 0, 400);
+            gradientRed.addColorStop(0, '#E31837');
+            gradientRed.addColorStop(1, '#ff4d66');
+
+            chartProdInstance = new Chart(ctxProd, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Meta',
+                            data: data.metas,
+                            backgroundColor: '#e9ecef',
+                            hoverBackgroundColor: '#dee2e6',
+                            borderRadius: 6,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.8
+                        },
+                        {
+                            label: 'Real Producido',
+                            data: data.produccion,
+                            backgroundColor: gradientRed,
+                            borderRadius: 6,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.8,
+                            boxShadow: '0px 4px 10px rgba(0,0,0,0.1)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
+                        tooltip: { mode: 'index', intersect: false, backgroundColor: 'rgba(0,0,0,0.8)' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { borderDash: [5, 5], color: '#f8f9fa' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 2. GRÁFICA: CUMPLIMIENTO % (Línea con relleno verde/rojo)
+            const ctxCump = document.getElementById('chartCumplimiento').getContext('2d');
+
+            // Calculamos el % dinámicamente
+            let porcentajes = data.labels.map((_, i) => {
+                return data.metas[i] > 0 ? ((data.produccion[i] / data.metas[i]) * 100).toFixed(1) : 0;
+            });
+
+            chartCumpInstance = new Chart(ctxCump, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: '% Cumplimiento',
+                        data: porcentajes,
+                        borderColor: '#28a745',
+                        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#28a745',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        fill: true,
+                        tension: 0.4 // Hace la línea curva y moderna
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 120, // Tope visual para que el 100% no toque el techo
+                            ticks: { callback: function(value) { return value + "%" } },
+                            grid: { borderDash: [5, 5] }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 3. GRÁFICA: TENDENCIA DE DEFECTOS (Área Roja Suave)
+            const ctxDef = document.getElementById('chartDefectos').getContext('2d');
+
+            let gradientDefectos = ctxDef.createLinearGradient(0, 0, 0, 300);
+            gradientDefectos.addColorStop(0, 'rgba(255, 193, 7, 0.5)'); // Naranja/Amarillo alerta
+            gradientDefectos.addColorStop(1, 'rgba(255, 193, 7, 0.0)');
+
+            chartDefInstance = new Chart(ctxDef, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Piezas Defectuosas',
+                        data: data.defectos,
+                        borderColor: '#ffc107',
+                        backgroundColor: gradientDefectos,
+                        borderWidth: 2,
+                        pointBackgroundColor: '#ffc107',
+                        pointRadius: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { borderDash: [5, 5] } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,74 @@
+﻿@model IEnumerable<SprintRay.Models.Produccion_Issues_Tipos>
+@{ ViewBag.Title = "Catálogo de Issues de Producción"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<div class="container-fluid mt-4">
+    <a href="@Url.Action("Index", "Production")" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-2">
+        <i class="fa-solid fa-arrow-left me-1"></i> Volver
+    </a>
+</div>
+
+<div class="container py-4">
+    <h3 class="fw-bold">Catálogo de Issues de Producción</h3>
+
+    <div class="config-card">
+        <table class="table table-config align-middle" id="tableIssues">
+            <thead>
+                <tr>
+                    <th width="50">ID</th>
+                    <th>Descripción del Issue</th>
+                    <th width="100" class="text-center">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="row-new">
+                    <td class="text-center"><i class="fa-solid fa-plus text-danger"></i></td>
+                    <td>
+                        <input type="text" id="newDesc" class="form-control input-ghost" placeholder="Añadir nuevo issue..." onkeypress="handleEnter(event)">
+                    </td>
+                    <td class="text-center">
+                        <button class="btn btn-danger btn-sync w-100 fw-bold" onclick="guardarNuevo()">
+                            <i class="fa-solid fa-check"></i>
+                        </button>
+                    </td>
+                </tr>
+
+                @foreach (var item in Model)
+                {
+                    <tr id="row-@item.id_issue">
+                        <td class="text-muted small">#@item.id_issue</td>
+                        <td class="fw-bold">@item.descripcion</td>
+                        <td class="text-center">
+                            <a href="javascript:void(0)" class="btn-delete" onclick="eliminar(@item.id_issue)">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        function handleEnter(e) { if (e.key === 'Enter') guardarNuevo(); }
+
+        function guardarNuevo() {
+            var desc = $('#newDesc').val();
+            if (desc.trim() === "") return;
+
+            $.post('@Url.Action("CrearIssueAjax", "Production")', { descripcion: desc }, function (res) {
+                if (res.success) location.reload();
+                else alert(res.message);
+            });
+        }
+
+        function eliminar(id) {
+            if (confirm('¿Eliminar este issue?')) {
+                $.post('@Url.Action("EliminarIssueAjax", "Production")', { id: id }, function (res) {
+                    if (res.success) $('#row-' + id).fadeOut();
+                });
+            }
+        }
+    </script>
+}

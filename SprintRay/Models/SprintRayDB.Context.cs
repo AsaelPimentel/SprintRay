@@ -28,9 +28,12 @@ namespace SprintRay.Models
         public virtual DbSet<Areas> Areas { get; set; }
         public virtual DbSet<Defectos_Tipos> Defectos_Tipos { get; set; }
         public virtual DbSet<Metas_Diarias> Metas_Diarias { get; set; }
-        public virtual DbSet<Produccion_Calidad> Produccion_Calidad { get; set; }
         public virtual DbSet<Productos> Productos { get; set; }
         public virtual DbSet<RCCM_Tickets> RCCM_Tickets { get; set; }
         public virtual DbSet<Usuarios> Usuarios { get; set; }
+        public virtual DbSet<Produccion_Issues_Tipos> Produccion_Issues_Tipos { get; set; }
+        public virtual DbSet<Registro_Issues_Produccion> Registro_Issues_Produccion { get; set; }
+        public virtual DbSet<Registro_Operacion_Diaria> Registro_Operacion_Diaria { get; set; }
+        public virtual DbSet<v_Dashboard_Produccion> v_Dashboard_Produccion { get; set; }
     }
 }
